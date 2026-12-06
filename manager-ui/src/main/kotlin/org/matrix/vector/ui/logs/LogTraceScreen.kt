@@ -11,7 +11,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -24,7 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.matrix.vector.ui.R
+import org.matrix.vector.ui.SharedSnackbarHost
+import org.matrix.vector.ui.SnackbarTone
 import org.matrix.vector.ui.copyToClipboard
+import org.matrix.vector.ui.show
 
 /**
  * A trace from the log, given the room the log itself does not have.
@@ -49,7 +51,7 @@ fun LogTraceScreen(text: String, onNavigateBack: () -> Unit) {
     val frameCopied = stringResource(R.string.crash_frame_copied)
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbars) },
+        snackbarHost = { SharedSnackbarHost(snackbars) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.logs_trace_title)) },
@@ -65,7 +67,7 @@ fun LogTraceScreen(text: String, onNavigateBack: () -> Unit) {
                     IconButton(
                         onClick = {
                             copyToClipboard(context, text)
-                            scope.launch { snackbars.showSnackbar(copied) }
+                            scope.launch { snackbars.show(copied, SnackbarTone.Success) }
                         }
                     ) {
                         Icon(
@@ -92,7 +94,7 @@ fun LogTraceScreen(text: String, onNavigateBack: () -> Unit) {
         ) {
             stackTraceItems(sections) { frame ->
                 copyToClipboard(context, frame.line)
-                scope.launch { snackbars.showSnackbar(frameCopied) }
+                scope.launch { snackbars.show(frameCopied, SnackbarTone.Success) }
             }
         }
     }

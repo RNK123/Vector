@@ -48,7 +48,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,24 +56,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import org.matrix.vector.ui.PanelHeader
 import org.matrix.vector.ui.SearchField
 import org.matrix.vector.ui.R
+import org.matrix.vector.ui.locale.currentLocale
 import org.matrix.vector.ui.theme.Mono
-import java.util.Locale
-
-/** The reader's current locale, for formatting dates that are stored as machine timestamps. */
-@Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
 /**
  * The Store: what else there is to install.
@@ -97,14 +92,14 @@ fun RepoScreen(
     val viewModel: RepoViewModel =
         viewModel(factory = viewModelFactory { initializer { RepoViewModel(dataSource, settings) } })
 
-    val entries by viewModel.entries.collectAsState()
-    val catalog by viewModel.catalog.collectAsState()
-    val query by viewModel.query.collectAsState()
-    val refreshing by viewModel.isRefreshing.collectAsState()
-    val updates by viewModel.upgradableCount.collectAsState()
-    val sort by viewModel.sort.collectAsState()
-    val priorities by viewModel.priorities.collectAsState()
-    val channel by viewModel.channel.collectAsState()
+    val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val catalog by viewModel.catalog.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
+    val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val updates by viewModel.upgradableCount.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
+    val priorities by viewModel.priorities.collectAsStateWithLifecycle()
+    val channel by viewModel.channel.collectAsStateWithLifecycle()
 
     Scaffold { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {

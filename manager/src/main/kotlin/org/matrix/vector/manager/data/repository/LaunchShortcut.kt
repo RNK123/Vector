@@ -1,6 +1,5 @@
 package org.matrix.vector.manager.data.repository
 
-import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -19,8 +18,11 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import org.matrix.vector.manager.BuildConfig
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.logE
@@ -147,22 +149,31 @@ object LaunchShortcut {
     fun request(context: Context, onPinned: () -> Unit): Boolean {
         if (!isParasitic(context)) return false
         val shortcut = build(context) ?: return false
+        val appContext = context.applicationContext ?: context
+        var cleanup: (() -> Unit)? = null
         return runCatching {
-                val confirmed =
-                    callback(context) {
+                val callbackResult =
+                    callback(appContext) {
                         // Recorded here rather than when the request is made, because the launcher
                         // may refuse or the reader may dismiss its dialog, and a launcher noted as
                         // holding a shortcut it never took would suppress the offer for good. Read
                         // again rather than captured: this runs after the launcher's own dialog,
                         // which is long enough for the default home to have changed.
-                        currentLauncher(context)?.let {
+                        currentLauncher(appContext)?.let {
                             ServiceLocator.settings.noteShortcutLauncher(it)
                         }
                         onPinned()
                     }
-                manager(context)?.requestPinShortcut(shortcut, confirmed) == true
+                cleanup = callbackResult?.second
+                val accepted =
+                    manager(appContext)?.requestPinShortcut(shortcut, callbackResult?.first) == true
+                if (!accepted) cleanup?.invoke()
+                accepted
             }
-            .onFailure { logE("actions: pin shortcut request failed", it) }
+            .onFailure {
+                cleanup?.invoke()
+                logE("actions: pin shortcut request failed", it)
+            }
             .getOrDefault(false)
     }
 
@@ -278,38 +289,71 @@ object LaunchShortcut {
      * The action is a fresh UUID rather than a constant, so two requests cannot answer each other,
      * and the receiver requires `CREATE_USERS` of the sender: that permission is held by the system
      * and by nothing a user can install, which makes the broadcast unforgeable by a third party
-     * that has guessed the action. It unregisters itself on the first matching delivery.
+     * that has guessed the action. It unregisters itself on the first matching delivery, on a
+     * refused request via the returned cleanup lambda, or after [PIN_CALLBACK_TIMEOUT_MS] if the
+     * user dismisses the launcher dialog without confirming.
      */
-    @SuppressLint("InlinedApi") // RECEIVER_EXPORTED is a constant; the flags overload is API 26.
-    private fun callback(context: Context, onPinned: () -> Unit): IntentSender? =
+    private fun callback(
+        appContext: Context,
+        onPinned: () -> Unit,
+    ): Pair<IntentSender, () -> Unit>? =
         runCatching {
                 val action = UUID.randomUUID().toString()
+                val unregistered = AtomicBoolean(false)
+                val handler = Handler(Looper.getMainLooper())
+                lateinit var timeoutRunnable: Runnable
                 val receiver =
                     object : BroadcastReceiver() {
                         override fun onReceive(received: Context, intent: Intent) {
                             if (intent.action != action) return
-                            context.unregisterReceiver(this)
-                            onPinned()
+                            if (unregistered.compareAndSet(false, true)) {
+                                handler.removeCallbacks(timeoutRunnable)
+                                runCatching { appContext.unregisterReceiver(this) }
+                                onPinned()
+                            }
                         }
                     }
-                context.registerReceiver(
-                    receiver,
-                    IntentFilter(action),
-                    CONFIRMATION_PERMISSION,
-                    null, // the main thread
-                    Context.RECEIVER_EXPORTED,
-                )
-                PendingIntent.getBroadcast(
-                        context,
-                        0,
-                        Intent(action),
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                val cleanup = {
+                    if (unregistered.compareAndSet(false, true)) {
+                        handler.removeCallbacks(timeoutRunnable)
+                        runCatching { appContext.unregisterReceiver(receiver) }
+                    }
+                }
+                timeoutRunnable = Runnable { cleanup() }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    appContext.registerReceiver(
+                        receiver,
+                        IntentFilter(action),
+                        CONFIRMATION_PERMISSION,
+                        null, // the main thread
+                        Context.RECEIVER_EXPORTED,
                     )
-                    .intentSender
+                } else {
+                    @Suppress("UnspecifiedRegisterReceiverFlag")
+                    appContext.registerReceiver(
+                        receiver,
+                        IntentFilter(action),
+                        CONFIRMATION_PERMISSION,
+                        null, // the main thread
+                    )
+                }
+                handler.postDelayed(timeoutRunnable, PIN_CALLBACK_TIMEOUT_MS)
+                val sender =
+                    PendingIntent.getBroadcast(
+                            appContext,
+                            0,
+                            Intent(action).setPackage(appContext.packageName),
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                        )
+                        .intentSender
+                sender to cleanup
             }
             .onFailure { logW("actions: pin confirmation receiver failed", it) }
             .getOrNull()
 }
+
+/** How long a pin-confirmation receiver stays registered before assuming the dialog was dismissed. */
+private const val PIN_CALLBACK_TIMEOUT_MS = 120_000L
 
 /** The synthesised entry every package has, used as the shortcut's publishing activity on Q+. */
 private const val APP_DETAILS_ACTIVITY = "android.app.AppDetailsActivity"

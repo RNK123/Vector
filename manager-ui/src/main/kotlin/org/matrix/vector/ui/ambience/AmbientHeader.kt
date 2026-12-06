@@ -34,6 +34,7 @@ fun AmbientHeader(
     // hanging from it — the shape Vector's status header uses.
     shape: Shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
     containerColor: Color = Color.Unspecified,
+    active: Boolean = true,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -52,6 +53,7 @@ fun AmbientHeader(
                 tint = tint,
                 modifier = Modifier.matchParentSize(),
                 settings = settings,
+                active = active,
             )
         }
         content()

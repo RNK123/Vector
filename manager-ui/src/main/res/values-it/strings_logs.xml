@@ -11,6 +11,9 @@
     <string name="logs_filter">Filtra per livello e tag</string>
     <string name="logs_filter_levels">Livello</string>
     <string name="logs_filter_tags">Tag</string>
+    <string name="logs_filter_writers">App</string>
+    <string name="logs_filter_none">Nulla rimasto da filtrare</string>
+    <string name="logs_filter_clear_writer">Cancella filtro app</string>
     <string name="logs_filter_clear">Rimuovi il filtro</string>
     <string name="logs_filter_scanning">Lettura dell\'intero file, così il filtro vede oltre quello che c\'è sullo schermo.</string>
 

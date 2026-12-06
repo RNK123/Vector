@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.SharingStarted
@@ -179,17 +182,28 @@ class ModulesViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0 to 0)
 
+    private var loadGeneration = 0L
+    private var loadModulesJob: Job? = null
+    private var loadFactsJob: Job? = null
+
+    private data class QueryState(
+        val query: String,
+        val filter: ModuleFilter,
+        val sort: ModuleSort,
+        val facts: Map<ModuleKey, ModuleFacts>,
+    )
+
     /**
      * The enabled set is owned by [ModuleRepository] and merged in here rather than baked into the
      * discovered list, so enabling a module updates one flow and every screen showing it agrees.
      */
     val userModulesTabs: StateFlow<List<UserModulesState>> =
-        combine(_discovered, moduleRepository.enabledModulesState, _query, _filter, _sort) {
-                tabs,
-                enabled,
-                query,
-                filter,
-                sort ->
+        combine(
+                _discovered,
+                moduleRepository.enabledModulesState,
+                combine(_query, _filter, _sort, _facts, ::QueryState),
+            ) { tabs, enabled, qs ->
+                val comparator = moduleComparatorFor(qs.sort, qs.facts)
                 tabs.map { tab ->
                     tab.copy(
                         modules =
@@ -197,18 +211,18 @@ class ModulesViewModel(
                                 .map { it.copy(isEnabled = it.packageName in enabled) }
                                 .filter { module ->
                                     val matchesQuery =
-                                        query.isBlank() ||
-                                            module.appName.contains(query, ignoreCase = true) ||
-                                            module.packageName.contains(query, ignoreCase = true)
+                                        qs.query.isBlank() ||
+                                            module.appName.contains(qs.query, ignoreCase = true) ||
+                                            module.packageName.contains(qs.query, ignoreCase = true)
                                     val matchesFilter =
-                                        when (filter) {
+                                        when (qs.filter) {
                                             ModuleFilter.All -> true
                                             ModuleFilter.Active -> module.isEnabled
                                             ModuleFilter.Inactive -> !module.isEnabled
                                         }
                                     matchesQuery && matchesFilter
                                 }
-                                .sortedWith(comparatorFor(sort))
+                                .sortedWith(comparator)
                     )
                 }
             }
@@ -217,27 +231,6 @@ class ModulesViewModel(
             // keystroke in the search field.
             .flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    /**
-     * Reach is read from the facts map rather than the module, because it arrives after the list
-     * does — sorting by it before it loads would reshuffle the list under the user's finger.
-     */
-    private fun comparatorFor(sort: ModuleSort): Comparator<InstalledModule> =
-        when (sort) {
-            // Active first: the list's first job is to say what is running.
-            ModuleSort.EnabledFirst ->
-                compareByDescending<InstalledModule> { it.isEnabled }
-                    .thenBy { it.appName.lowercase() }
-            ModuleSort.Name -> compareBy { it.appName.lowercase() }
-            ModuleSort.RecentlyUpdated ->
-                compareByDescending<InstalledModule> { it.lastUpdateTime }
-                    .thenBy { it.appName.lowercase() }
-            ModuleSort.WidestScope ->
-                compareByDescending<InstalledModule> {
-                        _facts.value[ModuleKey(it.packageName, it.userId)]?.scopeCount ?: -1
-                    }
-                    .thenBy { it.appName.lowercase() }
-        }
 
     init {
         loadModules()
@@ -399,13 +392,24 @@ class ModulesViewModel(
      * and by the reload after an uninstall — the two callers that know the cache is behind.
      */
     fun loadModules(refresh: Boolean = false) {
-        viewModelScope.launch {
-            _isLoading.update { true }
-            val tabs = withContext(Dispatchers.IO) { discover(refresh) }
-            _discovered.update { tabs }
-            _isLoading.update { false }
-            loadFacts(tabs)
-        }
+        val generation = ++loadGeneration
+        loadModulesJob?.cancel()
+        loadFactsJob?.cancel()
+        loadModulesJob =
+            viewModelScope.launch {
+                _isLoading.value = true
+                try {
+                    val tabs = withContext(Dispatchers.IO) { discover(refresh) }
+                    if (loadGeneration != generation) return@launch
+                    _discovered.value = tabs
+                    _isLoading.value = false
+                    loadFacts(tabs)
+                } finally {
+                    if (loadGeneration == generation) {
+                        _isLoading.value = false
+                    }
+                }
+            }
     }
 
     /**
@@ -415,83 +419,94 @@ class ModulesViewModel(
      * appears immediately and the reach figures fill in.
      */
     private fun loadFacts(tabs: List<UserModulesState>) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val api = daemonClient.getLibxposedApiVersion().getOrDefault(0)
-            // One call for the whole list, package to reason. Absence is the answer for every
-            // other module — it loaded, or it is switched off and there was nothing to load — so
-            // nothing here invents a reason for a row the daemon did not name. On a daemon that
-            // would not answer at all this is empty, which claims nothing about any module.
-            val loadFailures = daemonClient.getModuleLoadFailures().getOrDefault(emptyMap())
-            // One lookup table for every scope preview, rather than a package-manager query per
-            // scoped app per module. Keyed by package *and* user: a device with a work profile or
-            // a private space holds the same package twice, and collapsing them would let a row
-            // depict the wrong profile's copy of an app.
-            val byPackage =
-                ServiceLocator.apps.getInstalledApps().associateBy {
-                    it.packageName to it.userId
+        loadFactsJob?.cancel()
+        loadFactsJob =
+            viewModelScope.launch(Dispatchers.IO) {
+                val api = daemonClient.getLibxposedApiVersion().getOrDefault(0)
+                ensureActive()
+                // One call for the whole list, package to reason. Absence is the answer for every
+                // other module — it loaded, or it is switched off and there was nothing to load —
+                // so nothing here invents a reason for a row the daemon did not name. On a daemon
+                // that would not answer at all this is empty, which claims nothing about any
+                // module.
+                val loadFailures = daemonClient.getModuleLoadFailures().getOrDefault(emptyMap())
+                ensureActive()
+                // One lookup table for every scope preview, rather than a package-manager query per
+                // scoped app per module. Keyed by package *and* user: a device with a work profile
+                // or a private space holds the same package twice, and collapsing them would let a
+                // row depict the wrong profile's copy of an app.
+                val byPackage =
+                    ServiceLocator.apps.getInstalledApps().associateBy {
+                        it.packageName to it.userId
+                    }
+                ensureActive()
+
+                val collected = mutableMapOf<ModuleKey, ModuleFacts>()
+                // The daemon holds one scope per module package covering every user, so it is read
+                // once here and split per user below — the loop runs over every copy of every
+                // module, because each row needs its own answer.
+                val scopeCache = mutableMapOf<String, List<ScopeEntry>?>()
+                tabs.flatMap { it.modules }.forEach { module ->
+                    ensureActive()
+                    val scope =
+                        scopeCache.getOrPut(module.packageName) {
+                            daemonClient.getModuleScope(module.packageName).getOrNull()
+                        }
+                    // A module is almost always in its own scope, and its icon is already the row's
+                    // leading image — counting or showing it again says nothing.
+                    //
+                    // Only this user's targets. A module installed in two profiles has one scope
+                    // list covering both, so an unfiltered row would show the other profile's apps
+                    // too — visibly, as the same app icon twice.
+                    val targets =
+                        scope?.filter {
+                            it.packageName != module.packageName && it.userId == module.userId
+                        }
+                    val framework = targets?.any { it.packageName == SYSTEM_FRAMEWORK } == true
+                    val apps = targets?.filter { it.packageName != SYSTEM_FRAMEWORK }.orEmpty()
+
+                    collected[ModuleKey(module.packageName, module.userId)] =
+                        ModuleFacts(
+                            // Counts what the row actually depicts, from the same list the icons
+                            // come from. Counting raw scope rows instead would have a module scoped
+                            // to itself and the framework claim "2 apps" while showing neither.
+                            scopeCount = if (targets == null) -1 else apps.size,
+                            // The *minimum*, deliberately: it is the author's stated floor, and
+                            // this is the only place it is honoured at all. The daemon picks its
+                            // loading strategy from `targetApiVersion` alone, so a module saying it
+                            // needs 102 on a framework implementing 101 is loaded anyway — and its
+                            // author has said not to expect it to work.
+                            incompatible = api > 0 && module.minVersion > api,
+                            // Judged on what the module was built against, not on the floor it asks
+                            // for: a module declaring min 100 and target 101 is a 101 module, and
+                            // judging by the floor would warn it about a break it is on the far
+                            // side of.
+                            apiBrokenSince =
+                                if (api <= 0) null
+                                else XposedApi.brokenSince(module.apiVersion, api),
+                            loadFailure = loadFailures[module.packageName],
+                            scopeFramework = framework,
+                            scopePreview =
+                                apps
+                                    .asSequence()
+                                    .mapNotNull {
+                                        byPackage[it.packageName to it.userId]?.applicationInfo
+                                    }
+                                    .take(REACH_PREVIEW_LIMIT)
+                                    .toList(),
+                        )
                 }
-
-            val collected = mutableMapOf<ModuleKey, ModuleFacts>()
-            // The daemon holds one scope per module package covering every user, so it is read
-            // once here and split per user below — the loop runs over every copy of every module,
-            // because each row needs its own answer.
-            val scopeCache = mutableMapOf<String, List<ScopeEntry>?>()
-            tabs.flatMap { it.modules }.forEach { module ->
-                val scope =
-                    scopeCache.getOrPut(module.packageName) {
-                        daemonClient.getModuleScope(module.packageName).getOrNull()
-                    }
-                // A module is almost always in its own scope, and its icon is already the row's
-                // leading image — counting or showing it again says nothing.
-                //
-                // Only this user's targets. A module installed in two profiles has one scope list
-                // covering both, so an unfiltered row would show the other profile's apps too —
-                // visibly, as the same app icon twice.
-                val targets =
-                    scope?.filter {
-                        it.packageName != module.packageName && it.userId == module.userId
-                    }
-                val framework = targets?.any { it.packageName == SYSTEM_FRAMEWORK } == true
-                val apps = targets?.filter { it.packageName != SYSTEM_FRAMEWORK }.orEmpty()
-
-                collected[ModuleKey(module.packageName, module.userId)] =
-                    ModuleFacts(
-                        // Counts what the row actually depicts, from the same list the icons come
-                        // from. Counting raw scope rows instead would have a module scoped to
-                        // itself and the framework claim "2 apps" while showing neither.
-                        scopeCount = if (targets == null) -1 else apps.size,
-                        // The *minimum*, deliberately: it is the author's stated floor, and this
-                        // is the only place it is honoured at all. The daemon picks its loading
-                        // strategy from `targetApiVersion` alone, so a module saying it needs 102
-                        // on a framework implementing 101 is loaded anyway — and its author has
-                        // said not to expect it to work.
-                        incompatible = api > 0 && module.minVersion > api,
-                        // Judged on what the module was built against, not on the floor it asks
-                        // for: a module declaring min 100 and target 101 is a 101 module, and
-                        // judging by the floor would warn it about a break it is on the far side
-                        // of.
-                        apiBrokenSince =
-                            if (api <= 0) null
-                            else XposedApi.brokenSince(module.apiVersion, api),
-                        loadFailure = loadFailures[module.packageName],
-                        scopeFramework = framework,
-                        scopePreview =
-                            apps
-                                .asSequence()
-                                .mapNotNull { byPackage[it.packageName to it.userId]?.applicationInfo }
-                                .take(REACH_PREVIEW_LIMIT)
-                                .toList(),
-                    )
+                ensureActive()
+                // Published once, when every row's answer is in. Handing out a map per module
+                // copies the whole thing again for each one, and every copy is a new map to the
+                // list, so the rows all recompose for one row's worth of news.
+                _facts.value = collected.toMap()
             }
-            // Published once, when every row's answer is in. Handing out a map per module copies
-            // the whole thing again for each one, and every copy is a new map to the list, so the
-            // rows all recompose for one row's worth of news.
-            _facts.value = collected.toMap()
-        }
     }
 
     private suspend fun discover(refresh: Boolean): List<UserModulesState> {
         val usersResult = daemonClient.getUsers()
+        currentCoroutineContext().ensureActive()
         usersResult.onFailure { e ->
             logW("modules: user list unavailable, treating the daemon as unreachable", e)
         }
@@ -503,6 +518,7 @@ class ModulesViewModel(
         // exhausts the daemon's binder heap — at which point a failed per-user query takes a whole
         // profile out of the list.
         val scan = ServiceLocator.apps.moduleScanPackages(refresh)
+        currentCoroutineContext().ensureActive()
         scan.onFailure { e -> logE("modules: installed package list unavailable", e) }
         _scanFailed.value = scan.isFailure
         val packages = scan.getOrDefault(emptyList())
@@ -573,3 +589,27 @@ class ModulesViewModel(
         return perUser.filter { it.modules.isNotEmpty() }.ifEmpty { perUser.take(1) }
     }
 }
+
+/**
+ * Pure comparator for ordering modules; taking [facts] explicitly keeps `WidestScope` sorting
+ * deterministic and reactive when facts arrive or change.
+ */
+internal fun moduleComparatorFor(
+    sort: ModuleSort,
+    facts: Map<ModuleKey, ModuleFacts>,
+): Comparator<InstalledModule> =
+    when (sort) {
+        // Active first: the list's first job is to say what is running.
+        ModuleSort.EnabledFirst ->
+            compareByDescending<InstalledModule> { it.isEnabled }
+                .thenBy { it.appName.lowercase() }
+        ModuleSort.Name -> compareBy { it.appName.lowercase() }
+        ModuleSort.RecentlyUpdated ->
+            compareByDescending<InstalledModule> { it.lastUpdateTime }
+                .thenBy { it.appName.lowercase() }
+        ModuleSort.WidestScope ->
+            compareByDescending<InstalledModule> {
+                    facts[ModuleKey(it.packageName, it.userId)]?.scopeCount ?: -1
+                }
+                .thenBy { it.appName.lowercase() }
+    }

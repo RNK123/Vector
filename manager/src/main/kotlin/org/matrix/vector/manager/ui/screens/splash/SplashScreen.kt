@@ -1,5 +1,6 @@
 package org.matrix.vector.manager.ui.screens.splash
 
+import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -13,21 +14,22 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.matrix.vector.manager.R
 import org.matrix.vector.manager.di.ServiceLocator
-import kotlinx.coroutines.flow.first
 import org.matrix.vector.manager.logW
 
 /** How long the animation itself needs, so the statue is never cut off mid-fade. */
@@ -43,21 +45,24 @@ private const val DAEMON_TIMEOUT_MS = 2_500L
  * the binder is up shows "Not Activated" on a device that is activated. [DAEMON_TIMEOUT_MS] is the
  * ceiling, so a daemon that never answers costs that much and no more.
  *
- * [ANIMATION_MS] is then spent after the handshake rather than overlapped with it, so a binder that
- * resolves instantly still leaves the fade its full length instead of a flash of half-drawn artwork.
+ * Saved across configuration changes so rotating the device does not replay the splash, and skipped
+ * straight away when the binder is already live on entry. When the splash does play, the fade
+ * overlaps with the binder wait rather than stalling for a full extra [ANIMATION_MS] afterwards.
  */
 @Composable
 fun SplashGate(content: @Composable () -> Unit) {
-    var ready by remember { mutableStateOf(false) }
+    var ready by rememberSaveable { mutableStateOf(ServiceLocator.service.value != null) }
 
     LaunchedEffect(Unit) {
-        // The handshake first, under a ceiling; then the artwork's own duration.
+        if (ready) return@LaunchedEffect
+        val startedAt = SystemClock.elapsedRealtime()
         val bound =
             withTimeoutOrNull(DAEMON_TIMEOUT_MS) { ServiceLocator.service.first { it != null } }
         if (bound == null) {
             logW("splash: no daemon binder after ${DAEMON_TIMEOUT_MS}ms, continuing unactivated")
         }
-        delay(ANIMATION_MS)
+        val remaining = ANIMATION_MS - (SystemClock.elapsedRealtime() - startedAt)
+        if (remaining > 0L) delay(remaining)
         ready = true
     }
 

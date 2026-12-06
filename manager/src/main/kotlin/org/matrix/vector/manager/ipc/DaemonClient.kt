@@ -54,7 +54,8 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
 
     suspend fun getLibxposedApiVersion(): Result<Int> = runIpc { it.libxposedApiVersion }
 
-    suspend fun getEnabledModules(): Result<List<String>> = runIpc { it.enabledModules
+    suspend fun getEnabledModules(): Result<List<String>> = runIpc {
+        it.enabledModules.orEmpty()
     }
 
     /**
@@ -166,7 +167,7 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
      * transaction reported a module as missing its APK, which nothing had established.
      */
     suspend fun getModuleLoadFailures(): Result<Map<String, Int>> = runIpc { service ->
-        service.moduleLoadFailures.associate { it.packageName to it.reason }
+        service.moduleLoadFailures.orEmpty().associate { it.packageName to it.reason }
     }
 
     suspend fun setModuleEnabled(packageName: String, enable: Boolean): Result<Boolean> = runIpc {
@@ -182,7 +183,8 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
     suspend fun getInstalledPackagesFromAllUsers(
         flags: Int,
         filterNoProcess: Boolean,
-    ): Result<List<android.content.pm.PackageInfo>> = runIpc { it.getInstalledPackagesFromAllUsers(flags, filterNoProcess).list
+    ): Result<List<android.content.pm.PackageInfo>> = runIpc {
+        it.getInstalledPackagesFromAllUsers(flags, filterNoProcess)?.list.orEmpty()
     }
 
     suspend fun setModuleScope(
@@ -281,7 +283,7 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
      * reach, which is why callers subtract it from [getUsers] rather than inverting it.
      */
     suspend fun getPackageUsers(packageName: String): Result<List<Int>> = runIpc {
-        it.getPackageUsers(packageName).toList()
+        it.getPackageUsers(packageName)?.toList().orEmpty()
     }
 
     /** A user's photo, decoded, or null when it has none. Decoded here so no descriptor escapes. */
@@ -289,7 +291,8 @@ class DaemonClient(private val serviceState: StateFlow<IManagerService?>) {
         service.getUserIcon(userId)?.use { BitmapFactory.decodeFileDescriptor(it.fileDescriptor) }
     }
 
-    suspend fun getUsers(): Result<List<org.matrix.vector.ipc.DeviceUser>> = runIpc { it.users
+    suspend fun getUsers(): Result<List<org.matrix.vector.ipc.DeviceUser>> = runIpc {
+        it.users.orEmpty()
     }
 
     suspend fun isSystemServerAttached(): Result<Boolean> = runIpc { it.isSystemServerAttached }

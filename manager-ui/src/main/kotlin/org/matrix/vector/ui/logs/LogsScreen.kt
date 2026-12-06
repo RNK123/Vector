@@ -67,7 +67,6 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
@@ -111,10 +110,13 @@ import org.matrix.vector.ui.LocalDialogLocalizer
 import org.matrix.vector.ui.PanelHeader
 import org.matrix.vector.ui.SearchField
 import org.matrix.vector.ui.SharedAlertDialog
+import org.matrix.vector.ui.SharedSnackbarHost
+import org.matrix.vector.ui.SnackbarTone
 import org.matrix.vector.ui.ToggleRow
 import org.matrix.vector.ui.R
 import org.matrix.vector.ui.copyToClipboard
 import org.matrix.vector.ui.sheetRowColors
+import org.matrix.vector.ui.show
 import org.matrix.vector.ui.theme.Mono
 
 /**
@@ -190,21 +192,25 @@ fun LogsScreen(
     LaunchedEffect(saveState) {
         when (val s = saveState) {
             is LogSaveState.Saving ->
-                snackbars.showSnackbar(savingLabel, duration = SnackbarDuration.Indefinite)
+                snackbars.show(
+                    savingLabel,
+                    SnackbarTone.Working,
+                    duration = SnackbarDuration.Indefinite,
+                )
             is LogSaveState.Saved -> {
-                snackbars.currentSnackbarData?.dismiss()
-                val result = snackbars.showSnackbar(savedLabel, actionLabel = shareLabel)
+                val result =
+                    snackbars.show(savedLabel, SnackbarTone.Success, actionLabel = shareLabel)
                 if (result == SnackbarResult.ActionPerformed) shareFile(context, s.uri, viewModel.archiveMimeType)
                 viewModel.consumeSaveState()
             }
             is LogSaveState.Failed -> {
-                snackbars.currentSnackbarData?.dismiss()
                 // Whatever words came back are shown rather than a generic "failed": the two ways
                 // this arrives — the document could not be opened, or the transaction did not
                 // complete — read very differently to someone trying to file a report.
-                snackbars.showSnackbar(
+                snackbars.show(
                     if (s.message.isNullOrBlank()) context.getString(R.string.logs_save_failed)
-                    else context.getString(R.string.logs_save_failed_reason, s.message)
+                    else context.getString(R.string.logs_save_failed_reason, s.message),
+                    SnackbarTone.Failure,
                 )
                 viewModel.consumeSaveState()
             }
@@ -216,7 +222,7 @@ fun LogsScreen(
 
     Scaffold(
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbars) },
+        snackbarHost = { SharedSnackbarHost(snackbars) },
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
             // The same header the other two list panels use, so the search field below it sits at
@@ -303,7 +309,12 @@ fun LogsScreen(
                     onClick = {
                         confirmReset = false
                         viewModel.reset(currentTab) { ok ->
-                            scope.launch { snackbars.showSnackbar(if (ok) done else failed) }
+                            scope.launch {
+                                snackbars.show(
+                                    if (ok) done else failed,
+                                    if (ok) SnackbarTone.Success else SnackbarTone.Failure,
+                                )
+                            }
                         }
                     }
                 ) {

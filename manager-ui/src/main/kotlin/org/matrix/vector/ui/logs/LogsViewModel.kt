@@ -6,8 +6,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -15,11 +19,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private const val TAG = "LogsViewModel"
+private const val TAG = "VectorLogsViewModel"
 
 /** The two log streams a host keeps. They are read independently and never both at once. */
 enum class LogTab {
@@ -126,9 +131,13 @@ sealed interface LogSaveState {
  * the refresh that replaced the file under it. Both hosts' [LogSource] implementations keep their
  * own transport off the main thread.
  */
-class LogsViewModel(private val source: LogSource) : ViewModel() {
+class LogsViewModel(
+    private val source: LogSource,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
 
     private class Pane {
+        @Volatile var cleared = false
         var content: LogContent? = null
         var index: LogIndex? = null
 
@@ -257,9 +266,12 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
     private fun reload(tab: LogTab, jumpTo: Jump, refreshingFlag: Boolean = true) {
         val pane = panes.getValue(tab)
         pane.loadJob?.cancel()
+        pane.scanJob?.cancel()
+        pane.pageJob?.cancel()
         pane.loadJob =
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 pane.mutex.withLock {
+                    if (pane.cleared) return@withLock
                     pane.state.update {
                         it.copy(
                             status = if (it.rows.isEmpty()) LogStatus.Loading else it.status,
@@ -271,7 +283,7 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
                     // The old reader points at an inode, not at "the current log": once the host
                     // rotates, it keeps resolving to the part that has been retired. So a refresh
                     // re-opens rather than re-indexing the one we hold.
-                    pane.content?.close()
+                    runCatching { pane.content?.close() }
                     pane.content = null
                     pane.index = null
                     pane.matches = null
@@ -293,6 +305,7 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
 
                     val content =
                         source.open(verbose, chosen).getOrElse {
+                            if (it is CancellationException) throw it
                             Log.w(TAG, "logs: ${tab.name.lowercase()} log (${chosen ?: "live"}) unavailable", it)
                             pane.state.value =
                                 pane.state.value.copy(
@@ -311,11 +324,20 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
                             )
                         return@withLock
                     }
+                    if (pane.cleared || !currentCoroutineContext().isActive) {
+                        runCatching { content.close() }
+                        return@withLock
+                    }
 
                     val index =
                         try {
                             pane.content = content
                             content.index().also { pane.index = it }
+                        } catch (e: CancellationException) {
+                            runCatching { content.close() }
+                            pane.content = null
+                            pane.index = null
+                            throw e
                         } catch (e: Exception) {
                             runCatching { content.close() }
                             pane.content = null
@@ -396,6 +418,8 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
         val rows =
             try {
                 content.readRows(index, lines)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 pane.state.update { it.copy(status = LogStatus.ReadFailed(e.message)) }
                 return
@@ -450,7 +474,7 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
         if (!extendUp && !extendDown) return
 
         pane.pageJob =
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 pane.mutex.withLock {
                     if (extendUp) {
                         val first = max(0, pane.first - PAGE)
@@ -471,7 +495,7 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
         val pane = panes.getValue(tab)
         pane.pageJob?.cancel()
         pane.pageJob =
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 pane.mutex.withLock { applyJump(pane, to, pane.first) }
             }
     }
@@ -522,7 +546,7 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
         pane.state.update { it.copy(query = transform(it.query)) }
         pane.scanJob?.cancel()
         pane.scanJob =
-            viewModelScope.launch(Dispatchers.IO) {
+            viewModelScope.launch(ioDispatcher) {
                 // Typing should not launch a full-file scan per keystroke; the in-flight one is
                 // cancelled above and the reader's `yield()` per block lets it stop promptly.
                 if (debounce) delay(QUERY_DEBOUNCE_MS)
@@ -546,6 +570,8 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
                         pane.state.update { it.copy(status = LogStatus.Scanning(progress)) }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 pane.state.update { it.copy(status = LogStatus.ReadFailed(e.message)) }
                 return
@@ -556,7 +582,14 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
         // Named here, on the scan's own dispatcher: a host resolves a uid through the package
         // manager, and asking it once per chip while the filter sheet animates in would put those
         // round trips on the main thread.
-        val names = scan.facets.writers.mapNotNull { w -> source.writerLabel(w.uid)?.let { w.uid to it } }.toMap()
+        val names =
+            scan.facets.writers
+                .take(MAX_NAMED_WRITERS)
+                .mapNotNull { w ->
+                    currentCoroutineContext().ensureActive()
+                    source.writerLabel(w.uid)?.let { w.uid to it }
+                }
+                .toMap()
         pane.state.update { it.copy(facets = scan.facets, writerNames = names, visibleLines = count) }
 
         if (count == 0) {
@@ -586,11 +619,14 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
     fun reset(tab: LogTab, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
             val ok =
-                runCatching { source.reset(tab == LogTab.VERBOSE) }
-                    .getOrElse {
-                        Log.e(TAG, "logs: resetting the ${tab.name.lowercase()} log failed", it)
-                        false
-                    }
+                try {
+                    source.reset(tab == LogTab.VERBOSE)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "logs: resetting the ${tab.name.lowercase()} log failed", e)
+                    false
+                }
             if (ok) reload(tab, Jump.NEWEST)
             onResult(ok)
         }
@@ -605,14 +641,17 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
      */
     fun saveTo(uri: Uri, verbose: Boolean) {
         if (_saveState.value == LogSaveState.Saving) return
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(ioDispatcher) {
             _saveState.value = LogSaveState.Saving
             _saveState.value =
                 source
                     .saveArchive(uri, verbose)
                     .fold(
                         onSuccess = { LogSaveState.Saved(uri) },
-                        onFailure = { LogSaveState.Failed(it.message) },
+                        onFailure = {
+                            if (it is CancellationException) throw it
+                            LogSaveState.Failed(it.message)
+                        },
                     )
         }
     }
@@ -624,13 +663,14 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
     fun setVerbose(enabled: Boolean) {
         viewModelScope.launch {
             val actual =
-                runCatching {
-                        source.setVerboseEnabled(enabled)
-                    }
-                    .getOrElse {
-                        Log.e(TAG, "logs: setting verbose logging to $enabled failed", it)
-                        enabled
-                    }
+                try {
+                    source.setVerboseEnabled(enabled)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.e(TAG, "logs: setting verbose logging to $enabled failed", e)
+                    enabled
+                }
             _verboseEnabled.value = actual
             _verboseEnforced.value = !enabled && actual
             if (actual) refresh(LogTab.VERBOSE)
@@ -640,12 +680,26 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
     override fun onCleared() {
         super.onCleared()
         panes.values.forEach { pane ->
+            pane.cleared = true
             pane.loadJob?.cancel()
             pane.scanJob?.cancel()
             pane.pageJob?.cancel()
-            pane.content?.close()
-            pane.content = null
         }
+        // Close each pane's reader behind its mutex on the IO dispatcher so an in-flight read or
+        // scan unwinding cancellation never races close(), without blocking the main thread.
+        val cleanupJob = SupervisorJob()
+        val cleanupScope = CoroutineScope(cleanupJob + ioDispatcher)
+        panes.values.forEach { pane ->
+            cleanupScope.launch {
+                pane.mutex.withLock {
+                    runCatching { pane.content?.close() }
+                    pane.content = null
+                    pane.index = null
+                    pane.matches = null
+                }
+            }
+        }
+        cleanupJob.complete()
     }
 
     companion object {
@@ -667,7 +721,7 @@ class LogsViewModel(private val source: LogSource) : ViewModel() {
          * The filter lists them by weight, so the ones past this wrote a handful of lines each. They still appear, as
          * their uid, and are still selectable; what they no longer do is make every scan pay to name them.
          */
-        private const val MAX_NAMED_WRITERS = 48
+        internal const val MAX_NAMED_WRITERS = 48
 
         private const val QUERY_DEBOUNCE_MS = 250L
 

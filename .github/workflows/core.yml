@@ -48,6 +48,7 @@ jobs:
       - name: Check translations
         run: |
           python3 manager/tools/check_translations.py manager/src/main/res
+          python3 manager/tools/check_translations.py manager-ui/src/main/res
           python3 manager/tools/check_translations.py daemon/src/main/res
 
       # A missing secret used to be skipped over in silence, and the build carried on to publish a

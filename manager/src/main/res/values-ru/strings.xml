@@ -5,12 +5,6 @@
     <string name="nav_logs">Журнал</string>
 
     <string name="panels_done">Готово</string>
-    <string name="panels_hide">Скрыть «%1$s»</string>
-    <string name="panels_show">Показать «%1$s»</string>
-    <string name="panels_move_earlier">Переместить вперёд</string>
-    <string name="panels_move_later">Переместить назад</string>
-    <string name="panels_ball_open">Открыть навигацию</string>
-    <string name="panels_ball_close">Закрыть навигацию</string>
     <string name="status_active">Активен</string>
     <string name="status_degraded">Проблемы</string>
     <string name="status_inactive">Не активирован</string>
@@ -107,11 +101,9 @@
     <string name="modules_restore_done">Восстановлено: %1$d, пропущено (не установлены здесь): %2$d.</string>
     <string name="modules_restore_failed">Не удалось прочитать эту резервную копию.</string>
     <string name="modules_search_hint">Поиск модулей</string>
-    <string name="modules_clear_search">Очистить поиск</string>
     <string name="modules_filter">Фильтр</string>
     <string name="modules_section_active">Работают</string>
     <string name="modules_section_inactive">Не работают</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Сначала работающие</string>
     <string name="modules_sort_name">По названию</string>
     <string name="modules_sort_recent">Недавно обновлённые</string>
@@ -170,6 +162,8 @@
     <string name="scope_pending">добавить: %1$d, убрать: %2$d</string>
     <string name="scope_apply">Применить</string>
     <string name="scope_discard">Отменить</string>
+    <string name="scope_discard_title">Отменить изменения?</string>
+    <string name="scope_discard_body">Изменения области действия не применены. Выход сейчас отменит их.</string>
     <string name="scope_applied">Область действия применена.</string>
     <string name="scope_apply_failed">Фреймворк отклонил новую область действия.</string>
     <string name="scope_toggle_failed">Фреймворк отклонил это изменение.</string>
@@ -195,8 +189,6 @@
     <string name="retry">Повторить</string>
     <string name="appearance_color">Цвет</string>
     <string name="appearance_custom_color">Выбрать цвет</string>
-    <string name="modules_expand">Показать описание целиком</string>
-    <string name="modules_collapse">Свернуть</string>
     <string name="action_optimize_summary">Перекомпилирует приложение, чтобы ART перестал встраивать методы, которые нужны модулю</string>
     <string name="modules_scope_framework">Перехватывает системный фреймворк</string>
     <string name="scope_origin_locked">Задано модулем</string>
@@ -262,10 +254,7 @@
     <string name="home_custom_build">Своя сборка — новее master</string>
 
     <string name="language_title">Язык</string>
-    <string name="language_system">Как в системе</string>
-    <string name="language_system_summary">Использовать язык, выбранный на телефоне</string>
 
-    <string name="language_help_short">Перевести</string>
     <string name="language_help">Помочь с переводом Vector</string>
 
     <string name="update_title">Обновление фреймворка</string>
@@ -283,6 +272,8 @@
     <string name="update_no_root">Не найдено ни одной реализации root — прошить нечем.</string>
     <string name="update_root_multiple">Найдены две реализации root. Vector не станет гадать, какая из них управляет модулем.</string>
     <string name="update_failed_start">Не удалось запустить установщик.</string>
+    <string name="update_download_failed">Ошибка загрузки: %1$s</string>
+    <string name="update_daemon_refused">Демон отклонил установку: %1$s</string>
     <string name="update_failed_download">Не удалось загрузить обновление.</string>
     <string name="update_failed_exit">Установщик завершился с ошибкой (код %1$d).</string>
     <string name="scope_framework_shared">Один процесс на всех пользователей — это затрагивает всё устройство</string>
@@ -384,13 +375,6 @@
     <string name="crash_when_value">%1$s в потоке %2$s</string>
     <string name="crash_open_trace">Посмотреть трассировку</string>
     <string name="crash_trace">Сбой</string>
-    <string name="crash_caused_by">Причина</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">ещё %1$d кадр стека, такой же, как выше</item>
-        <item quantity="few">ещё %1$d кадра стека, такие же, как выше</item>
-        <item quantity="many">ещё %1$d кадров стека, таких же, как выше</item>
-        <item quantity="other">ещё %1$d кадров стека, таких же, как выше</item>
-    </plurals>
     <string name="crash_unreadable">Этот сбой не удалось прочитать. Скопируйте его и приложите к отчёту как есть.</string>
     <string name="force_launcher_icons">Не давать приложениям скрывать значок в лаунчере</string>
     <string name="force_launcher_icons_summary">Начиная с Android 10, приложение, которое скрывает свой значок в лаунчере, получает его обратно, и этот значок открывает страницу сведений о приложении. Выключите это, чтобы значок оставался скрытым — лаунчер может обновить свой список только после перезапуска. Приложений, у которых значка в лаунчере никогда не было, включая большинство модулей, это не касается.</string>

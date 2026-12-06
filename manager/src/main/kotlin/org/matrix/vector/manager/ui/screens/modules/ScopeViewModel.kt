@@ -1,8 +1,14 @@
 package org.matrix.vector.manager.ui.screens.modules
+
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -10,19 +16,21 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.matrix.vector.ipc.ScopeEntry
 import org.matrix.vector.manager.data.model.AppInfo
-import org.matrix.vector.ui.module.ModuleDetection
-import org.matrix.vector.ui.module.RecommendedScope
 import org.matrix.vector.manager.data.repository.AppRepository
 import org.matrix.vector.manager.data.repository.ModuleRepository
-import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.data.repository.SettingsRepository
+import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.ipc.DaemonClient
 import org.matrix.vector.manager.logE
 import org.matrix.vector.manager.logW
+import org.matrix.vector.ui.module.ModuleDetection
+import org.matrix.vector.ui.module.PER_USER_RANGE
+import org.matrix.vector.ui.module.RecommendedScope
 
 /**
  * A package/user pair, as a value type so set arithmetic is correct.
@@ -91,9 +99,18 @@ class ScopeViewModel(
     private val daemonClient: DaemonClient,
     private val appRepository: AppRepository,
     private val moduleRepository: ModuleRepository,
-    private val packageManager: android.content.pm.PackageManager,
+    private val packageManager: PackageManager,
     private val settings: SettingsRepository = ServiceLocator.settings,
+    initialFrameworkLabel: String = "",
 ) : ViewModel() {
+
+    private val _frameworkLabel = MutableStateFlow(initialFrameworkLabel)
+
+    private var loadGeneration = 0L
+    private var loadJob: Job? = null
+
+    private val isModuleEnabled: Boolean
+        get() = modulePackageName in moduleRepository.enabledModulesState.value
 
     private val allApps = MutableStateFlow<List<AppInfo>>(emptyList())
 
@@ -137,7 +154,7 @@ class ScopeViewModel(
      */
     private val touched = MutableStateFlow<Set<ScopeTarget>>(emptySet())
 
-    private val _uiState = MutableStateFlow(ScopeUiState())
+    private val _uiState = MutableStateFlow(ScopeUiState(isEnabled = isModuleEnabled))
     val uiState: StateFlow<ScopeUiState> = _uiState.asStateFlow()
 
     val searchQuery = MutableStateFlow("")
@@ -200,6 +217,14 @@ class ScopeViewModel(
 
     init {
         findCompanion()
+        viewModelScope.launch {
+            moduleRepository.enabledModulesState.collect { enabled ->
+                val isOn = modulePackageName in enabled
+                _uiState.update { state ->
+                    if (state.isEnabled == isOn) state else state.copy(isEnabled = isOn)
+                }
+            }
+        }
         // Written back as they change rather than on the way out: this screen is left by a back
         // gesture, by the process being killed, and by the host application deciding it is done —
         // and only the first of those runs any teardown of ours.
@@ -236,6 +261,23 @@ class ScopeViewModel(
                 )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PendingChanges())
+
+    /**
+     * Reactive mirror of [wouldStrandModule] so `BackHandler` can stay disabled when there is
+     * nothing to warn about, letting Android's predictive back gesture run natively.
+     */
+    val wouldStrand: StateFlow<Boolean> =
+        combine(_uiState, moduleRepository.enabledModulesState, savedScope, draftScope) {
+                state,
+                enabled,
+                saved,
+                draft ->
+                !state.loading &&
+                    modulePackageName in enabled &&
+                    draft.isEmpty() &&
+                    saved.isEmpty()
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val filteredApps: StateFlow<List<AppInfo>> =
         combine(allApps, draftScope, searchQuery, showSystemApps, showGames) {
@@ -289,7 +331,9 @@ class ScopeViewModel(
                         val matchesQuery =
                             filters.query.isBlank() ||
                                 app.appName.contains(filters.query, ignoreCase = true) ||
-                                app.packageName.contains(filters.query, ignoreCase = true)
+                                app.packageName.contains(filters.query, ignoreCase = true) ||
+                                displayPackageName(app.packageName)
+                                    .contains(filters.query, ignoreCase = true)
                         // A row the reader is working with is never filtered away — and unticking
                         // it is working with it. Keying this on the draft alone meant that
                         // unticking a system app dropped it through the default filter and out of
@@ -446,128 +490,182 @@ class ScopeViewModel(
         viewModelScope.launch { modulePackages.value = appRepository.modulePackages() }
     }
 
-    fun load() {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(loading = true)
-
-            // `loading` starts true and the state built at the end of this body is the only
-            // other writer of it, so any exit that skips that line leaves the spinner up for
-            // good: a throw from one of the reads below, or the screen being left while they
-            // are still running. Issue #917 was that window held open for minutes by a cold
-            // app list, and nothing about it on screen could be told from a permanent hang.
-            try {
-                // Only the apps belonging to the user this module is installed for. A module in a
-                // work profile can only hook that profile's apps, so listing the owner's alongside
-                // them offers choices the framework will not honour — and the same package appears
-                // once per user, so an unfiltered list shows visible duplicates.
-                val apps =
-                    withContext(Dispatchers.IO) {
-                        appRepository.getInstalledApps().filter { it.userId == userId }
-                    }
-
-                // The system server is a hook target like any other and modules ask for it by name,
-                // but it is not an installed package so it never appears in the package list.
-                // Without this entry a module whose entire recommended scope is the framework —
-                // Core Patch, for one — offers the user nothing to tick.
-                //
-                // Offered to every user, not only the owner. There is exactly one system_server on
-                // the device, so it is not a per-user target that other users happen to lack — it
-                // is one process they all share, and a module in a work profile or a private space
-                // would otherwise have no way to ask for the only target it may need (issue #136).
-                // The daemon agrees: `ModuleDatabase.setModuleScope` stores a `system` row under
-                // user 0 whoever asked, and `ConfigCache` maps it to system_server without looking
-                // at whose module it was.
-                val withFramework = listOf(systemFrameworkEntry(apps)) + apps
-                allApps.value = withFramework
-
-                // Asked once per load rather than per row, and held here until the state is built
-                // at the end of this function — anything written into `_uiState` before then is
-                // discarded when that fresh ScopeUiState replaces it. A failure to ask means not
-                // explaining, never explaining wrongly.
-                val userCount =
-                    withContext(Dispatchers.IO) { daemonClient.getUsers().getOrNull()?.size ?: 1 }
-
-                // A scope the daemon will not hand over shows as none rather than keeping the
-                // screen shut; [readSavedScope] logs why, and keeps that case apart from the empty
-                // list a module with nothing ticked legitimately has.
-                // Everything the daemon holds, and not only what the list above can draw. A scope
-                // row outlives the app it names — uninstalling a target deletes nothing, so that
-                // installing it again puts the module back — and such a row has no app to appear
-                // as, since the list is built from installed packages. Seeding the draft with the
-                // whole saved set is what carries it through: the apply writes the difference this
-                // screen made, so a row nothing here can see is neither shown nor dropped.
-                val saved = readSavedScope() ?: emptySet()
-                savedScope.value = saved
-                draftScope.value = saved
-
-                val info =
-                    withContext(Dispatchers.IO) {
-                        runCatching {
-                                packageManager.getApplicationInfo(
-                                    modulePackageName,
-                                    android.content.pm.PackageManager.GET_META_DATA,
-                                )
-                            }
-                            .onFailure { e ->
-                                logW(
-                                    "scope: package info for $modulePackageName (user $userId) " +
-                                        "unavailable, no recommended scope",
-                                    e,
-                                )
-                            }
-                            .getOrNull()
-                    }
-                // One inspection, two answers: what the module asks to hook, and which generation
-                // of module it is. Both come out of the same pass over the APK, and opening it is
-                // the expensive part.
-                val manifest =
-                    info?.let {
-                        withContext(Dispatchers.IO) {
-                            // Guarded like the package info above it, and for the same reason: this
-                            // opens the module's APK, so a package removed or replaced between that
-                            // lookup and this one throws here. Recovering as "no recommended scope"
-                            // costs the reader a few pre-ticked rows; letting it out of a
-                            // `viewModelScope` coroutine takes the whole manager down.
-                            runCatching { ModuleDetection.inspect(it, packageManager) }
-                                .onFailure { e ->
-                                    logW(
-                                        "scope: reading the manifest of $modulePackageName " +
-                                            "failed, no recommended scope",
-                                        e,
-                                    )
-                                }
-                                .getOrNull()
-                        }
-                    }
-                val recommended =
-                    manifest?.let { RecommendedScope(it.scope, it.staticScope) }
-                        ?: RecommendedScope.NONE
-
-                _uiState.value =
-                    ScopeUiState(
-                        moduleName =
-                            info?.loadLabel(packageManager)?.toString() ?: modulePackageName,
-                        isEnabled = modulePackageName in moduleRepository.enabledModulesState.value,
-                        includeNewApps =
-                            daemonClient
-                                .getIncludeNewApps(modulePackageName, userId)
-                                .getOrDefault(false),
-                        recommended = recommended,
-                        loading = false,
-                        multipleUsers = userCount > 1,
-                        // The manager's own reading of the APK, not the daemon's. The daemon
-                        // settles this while it loads the module and never tells anyone — and it
-                        // only holds an answer for a module that is enabled, which is precisely not
-                        // the state a module is in while its scope is being chosen for the first
-                        // time.
-                        selfHooked = manifest?.isLegacy == true,
-                    )
-            } finally {
-                if (_uiState.value.loading) {
-                    _uiState.value = _uiState.value.copy(loading = false)
-                }
+    /** Keeps the synthetic framework row's display label aligned with the active in-app locale. */
+    fun setFrameworkLabel(label: String) {
+        if (label.isBlank() || _frameworkLabel.value == label) return
+        _frameworkLabel.value = label
+        allApps.update { list ->
+            list.map { app ->
+                if (app.packageName == SYSTEM_FRAMEWORK_PACKAGE) app.copy(appName = label) else app
             }
         }
+    }
+
+    fun load() {
+        val generation = ++loadGeneration
+        loadJob?.cancel()
+        loadJob =
+            viewModelScope.launch {
+                _uiState.update { it.copy(loading = true) }
+
+                // `loading` starts true and the state built at the end of this body is the only
+                // other writer of it, so any exit that skips that line leaves the spinner up for
+                // good: a throw from one of the reads below, or the screen being left while they
+                // are still running. Issue #917 was that window held open for minutes by a cold
+                // app list, and nothing about it on screen could be told from a permanent hang.
+                try {
+                    // Only the apps belonging to the user this module is installed for. A module in
+                    // a work profile can only hook that profile's apps, so listing the owner's
+                    // alongside them offers choices the framework will not honour — and the same
+                    // package appears once per user, so an unfiltered list shows visible
+                    // duplicates.
+                    val apps =
+                        withContext(Dispatchers.IO) {
+                            appRepository.getInstalledApps().filter { it.userId == userId }
+                        }
+                    currentCoroutineContext().ensureActive()
+
+                    // The system server is a hook target like any other and modules ask for it by
+                    // name, but it is not an installed package so it never appears in the package
+                    // list. Without this entry a module whose entire recommended scope is the
+                    // framework — Core Patch, for one — offers the user nothing to tick.
+                    //
+                    // Offered to every user, not only the owner. There is exactly one system_server
+                    // on the device, so it is not a per-user target that other users happen to lack
+                    // — it is one process they all share, and a module in a work profile or a
+                    // private space would otherwise have no way to ask for the only target it may
+                    // need (issue #136). The daemon agrees: `ModuleDatabase.setModuleScope` stores
+                    // a `system` row under user 0 whoever asked, and `ConfigCache` maps it to
+                    // system_server without looking at whose module it was.
+                    val withFramework = listOf(systemFrameworkEntry(apps)) + apps
+                    allApps.value = withFramework
+
+                    // Asked once per load rather than per row, and held here until the state is
+                    // built at the end of this function — anything written into `_uiState` before
+                    // then is discarded when that fresh ScopeUiState replaces it. A failure to ask
+                    // means not explaining, never explaining wrongly.
+                    val userCount =
+                        withContext(Dispatchers.IO) {
+                            daemonClient.getUsers().getOrNull()?.size ?: 1
+                        }
+                    currentCoroutineContext().ensureActive()
+
+                    // A scope the daemon will not hand over shows as none rather than keeping the
+                    // screen shut; [readSavedScope] logs why, and keeps that case apart from the
+                    // empty list a module with nothing ticked legitimately has.
+                    // Everything the daemon holds, and not only what the list above can draw. A
+                    // scope row outlives the app it names — uninstalling a target deletes nothing,
+                    // so that installing it again puts the module back — and such a row has no app
+                    // to appear as, since the list is built from installed packages. Seeding the
+                    // draft with the whole saved set is what carries it through: the apply writes
+                    // the difference this screen made, so a row nothing here can see is neither
+                    // shown nor dropped.
+                    val saved = readSavedScope() ?: emptySet()
+                    currentCoroutineContext().ensureActive()
+                    savedScope.value = saved
+                    draftScope.value = saved
+
+                    // Resolve from the daemon's multi-user package scan first so a module installed
+                    // only in a work profile or private space still gets its label, recommended
+                    // scope, and legacy self-hook flag instead of failing the current-user
+                    // PackageManager lookup.
+                    val info = withContext(Dispatchers.IO) { resolveModuleApplicationInfo(apps) }
+                    currentCoroutineContext().ensureActive()
+
+                    // One inspection, two answers: what the module asks to hook, and which
+                    // generation of module it is. Both come out of the same pass over the APK, and
+                    // opening it is the expensive part.
+                    val manifest =
+                        info?.let {
+                            withContext(Dispatchers.IO) {
+                                // Guarded like the package info above it, and for the same reason:
+                                // this opens the module's APK, so a package removed or replaced
+                                // between that lookup and this one throws here. Recovering as "no
+                                // recommended scope" costs the reader a few pre-ticked rows;
+                                // letting it out of a `viewModelScope` coroutine takes the whole
+                                // manager down.
+                                runCatching { ModuleDetection.inspect(it, packageManager) }
+                                    .onFailure { e ->
+                                        if (e is CancellationException) throw e
+                                        logW(
+                                            "scope: reading the manifest of $modulePackageName " +
+                                                "failed, no recommended scope",
+                                            e,
+                                        )
+                                    }
+                                    .getOrNull()
+                            }
+                        }
+                    val moduleName =
+                        withContext(Dispatchers.IO) {
+                            info?.let {
+                                runCatching { it.loadLabel(packageManager)?.toString() }
+                                    .onFailure { e -> if (e is CancellationException) throw e }
+                                    .getOrNull()
+                            }
+                        }
+                            ?.takeIf { it.isNotBlank() } ?: modulePackageName
+                    val includeNewApps =
+                        daemonClient
+                            .getIncludeNewApps(modulePackageName, userId)
+                            .getOrDefault(false)
+                    currentCoroutineContext().ensureActive()
+
+                    val recommended =
+                        manifest?.let { RecommendedScope(it.scope, it.staticScope) }
+                            ?: RecommendedScope.NONE
+
+                    _uiState.update {
+                        ScopeUiState(
+                            moduleName = moduleName,
+                            isEnabled = isModuleEnabled,
+                            includeNewApps = includeNewApps,
+                            recommended = recommended,
+                            loading = false,
+                            multipleUsers = userCount > 1,
+                            // The manager's own reading of the APK, not the daemon's. The daemon
+                            // settles this while it loads the module and never tells anyone — and
+                            // it only holds an answer for a module that is enabled, which is
+                            // precisely not the state a module is in while its scope is being
+                            // chosen for the first time.
+                            selfHooked = manifest?.isLegacy == true,
+                        )
+                    }
+                } finally {
+                    if (loadGeneration == generation && _uiState.value.loading) {
+                        _uiState.update { it.copy(loading = false) }
+                    }
+                }
+            }
+    }
+
+    private suspend fun resolveModuleApplicationInfo(apps: List<AppInfo>): ApplicationInfo? {
+        val scanPackages = appRepository.moduleScanPackages().getOrNull().orEmpty()
+        val fromScan =
+            scanPackages
+                .firstOrNull { pkg ->
+                    pkg.packageName == modulePackageName &&
+                        pkg.applicationInfo?.uid?.div(PER_USER_RANGE) == userId
+                }
+                ?.applicationInfo
+                ?: scanPackages.firstOrNull { it.packageName == modulePackageName }?.applicationInfo
+        if (fromScan != null) return fromScan
+
+        val fromApps = apps.firstOrNull { it.packageName == modulePackageName }?.applicationInfo
+        if (fromApps != null) return fromApps
+
+        return runCatching {
+                packageManager.getApplicationInfo(modulePackageName, PackageManager.GET_META_DATA)
+            }
+            .onFailure { e ->
+                if (e is CancellationException) throw e
+                logW(
+                    "scope: package info for $modulePackageName (user $userId) " +
+                        "unavailable, no recommended scope",
+                    e,
+                )
+            }
+            .getOrNull()
     }
 
     /**
@@ -595,10 +693,7 @@ class ScopeViewModel(
      * user 0. Comparing the two spellings without this makes the framework look added and removed
      * at once, and a merge built on that difference would act on both.
      */
-    private fun Set<ScopeTarget>.asStored(): Set<ScopeTarget> =
-        mapTo(mutableSetOf()) {
-            if (it.packageName == SYSTEM_FRAMEWORK_PACKAGE) it.copy(userId = 0) else it
-        }
+    private fun Set<ScopeTarget>.asStored(): Set<ScopeTarget> = normalizeScopeTargets(this)
 
     /**
      * Re-reads the stored scope and folds whatever arrived from elsewhere into the draft.
@@ -642,7 +737,7 @@ class ScopeViewModel(
         return AppInfo(
             packageName = SYSTEM_FRAMEWORK_PACKAGE,
             userId = 0,
-            appName = FRAMEWORK_LABEL,
+            appName = _frameworkLabel.value.ifBlank { SYSTEM_FRAMEWORK_DISPLAY_NAME },
             isSystemApp = true,
             isGame = false,
             isSelectedInScope = false,
@@ -696,15 +791,26 @@ class ScopeViewModel(
         draftScope.value = draft - cleared
     }
 
-    /** Replace the draft with exactly what the module asked for. */
+    /**
+     * Replace the current user's visible targets in the draft with what the module asked for,
+     * preserving other users' scope entries and uninstalled targets.
+     */
     fun useRecommended() {
         val recommended = _uiState.value.recommended.packages.toSet()
         if (recommended.isEmpty()) return
-        draftScope.value =
+        val selfHooked = _uiState.value.selfHooked
+        val manageableTargets =
             allApps.value
-                .filter { it.packageName in recommended }
+                .filterNot {
+                    selfHooked && it.packageName == modulePackageName && it.userId == userId
+                }
                 .map { ScopeTarget(it.packageName, it.userId) }
-                .toSet()
+        draftScope.value =
+            applyRecommendedScope(
+                currentDraft = draftScope.value,
+                manageableTargets = manageableTargets,
+                recommendedPackages = recommended,
+            )
     }
 
     fun discard() {
@@ -737,7 +843,7 @@ class ScopeViewModel(
                     // package it holds no row for, and moving the switch on a refusal would show a
                     // setting that was never saved.
                     if (stored) {
-                        _uiState.value = _uiState.value.copy(includeNewApps = enabled)
+                        _uiState.update { it.copy(includeNewApps = enabled) }
                     } else {
                         logE(
                             "scope: daemon refused include-new-apps=$enabled for " +
@@ -833,7 +939,7 @@ class ScopeViewModel(
     fun setModuleEnabled(enabled: Boolean) {
         viewModelScope.launch {
             if (moduleRepository.toggleModule(modulePackageName, enabled)) {
-                _uiState.value = _uiState.value.copy(isEnabled = enabled)
+                _uiState.update { it.copy(isEnabled = enabled) }
             } else {
                 _message.value = ScopeMessage.ToggleFailed
             }
@@ -914,7 +1020,7 @@ class ScopeViewModel(
                         // module would leave the switch here and the row in the module list
                         // both saying it is off. Followed through the switch's own path, so
                         // the enabled set keeps a single keeper.
-                        if (!_uiState.value.isEnabled) setModuleEnabled(true)
+                        if (!isModuleEnabled) setModuleEnabled(true)
                         _message.value = ScopeMessage.Applied
                         // system_server reads its module list once, when it starts:
                         // SystemServerService hands the zygisk module whatever
@@ -928,7 +1034,7 @@ class ScopeViewModel(
                         // The module list depicts this scope as a row of app icons. It is a
                         // different screen with a different view model, so it is told rather than
                         // left to discover the change on the next manual refresh.
-                        ServiceLocator.modules.noteScopeChanged()
+                        moduleRepository.noteScopeChanged()
                     }
                 }
                 .onFailure { e ->
@@ -946,7 +1052,10 @@ class ScopeViewModel(
      * offered the switch rather than left to discover it.
      */
     fun wouldStrandModule(): Boolean =
-        _uiState.value.isEnabled && draftScope.value.isEmpty() && savedScope.value.isEmpty()
+        !_uiState.value.loading &&
+            isModuleEnabled &&
+            draftScope.value.isEmpty() &&
+            savedScope.value.isEmpty()
 
     /**
      * This one module's scope, as plain JSON.
@@ -959,15 +1068,13 @@ class ScopeViewModel(
             val ok =
                 withContext(Dispatchers.IO) {
                     runCatching {
-                            val payload =
-                                draftScope.value.joinToString(",\n  ") {
-                                    """{"packageName":"${it.packageName}","userId":${it.userId}}"""
-                                }
+                            val payload = ScopeBackupCodec.encode(draftScope.value)
                             ServiceLocator.context.contentResolver.openOutputStream(uri)?.use {
-                                it.write("[\n  $payload\n]".toByteArray())
+                                it.write(payload.toByteArray(Charsets.UTF_8))
                             } ?: error("could not open the file")
                         }
                         .onFailure { e ->
+                            if (e is CancellationException) throw e
                             logE("scope: backup of $modulePackageName failed", e)
                         }
                         .isSuccess
@@ -983,12 +1090,9 @@ class ScopeViewModel(
                     runCatching {
                             val text =
                                 ServiceLocator.context.contentResolver.openInputStream(uri)?.use {
-                                    it.readBytes().decodeToString()
+                                    ScopeBackupCodec.readBoundedUtf8(it)
                                 } ?: error("could not open the file")
-                            Regex("\"packageName\"\\s*:\\s*\"([^\"]+)\"[^}]*?\"userId\"\\s*:\\s*(\\d+)")
-                                .findAll(text)
-                                .map { ScopeTarget(it.groupValues[1], it.groupValues[2].toInt()) }
-                                .toSet()
+                            ScopeBackupCodec.decode(text).getOrThrow()
                         }
                         .onFailure { e ->
                             if (e is CancellationException) throw e
@@ -1037,7 +1141,6 @@ class ScopeViewModel(
         fun displayPackageName(packageName: String): String =
             if (packageName == SYSTEM_FRAMEWORK_PACKAGE) SYSTEM_FRAMEWORK_DISPLAY_NAME
             else packageName
-        const val FRAMEWORK_LABEL = "System Framework"
     }
 }
 

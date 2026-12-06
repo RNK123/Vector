@@ -2,9 +2,10 @@ package org.matrix.vector.manager.data.model
 
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.util.Base64
 import java.io.File
+import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import org.matrix.vector.manager.logW
 import org.matrix.vector.ui.module.ModuleDetection
 import org.matrix.vector.ui.module.ModuleManifest
@@ -49,9 +50,11 @@ class ModuleDetectionCache(private val file: File) {
 
     @Volatile private var dirty = false
 
+    private val _inspectedThisRun = AtomicInteger(0)
+
     /** How many packages this run actually had to open, for the scan's own log line. */
-    @Volatile var inspectedThisRun = 0
-        private set
+    val inspectedThisRun: Int
+        get() = _inspectedThisRun.get()
 
     /**
      * The manifest for [info], from the cache when the APK has not changed.
@@ -74,7 +77,7 @@ class ModuleDetectionCache(private val file: File) {
             return it
         }
         val manifest = ModuleDetection.inspect(info, packageManager)
-        inspectedThisRun++
+        _inspectedThisRun.incrementAndGet()
         entries[key] = manifest
         dirty = true
         return manifest
@@ -97,7 +100,8 @@ class ModuleDetectionCache(private val file: File) {
         entries.keys.retainAll { it in touched && it.packageName in seen }
         runCatching {
             file.parentFile?.mkdirs()
-            file.writeText(
+            val tmp = File(file.parentFile, "${file.name}.tmp")
+            val payload =
                 entries.entries.joinToString("\n") { (key, manifest) ->
                     listOf(
                             key.packageName,
@@ -113,9 +117,16 @@ class ModuleDetectionCache(private val file: File) {
                         )
                         .joinToString("\t")
                 }
-            )
+            tmp.writeText(payload)
+            if (!tmp.renameTo(file)) {
+                file.writeText(payload)
+                tmp.delete()
+            }
         }
-            .onFailure { e -> logW("modules: detection cache write failed", e) }
+            .onFailure { e ->
+                runCatching { File(file.parentFile, "${file.name}.tmp").delete() }
+                logW("modules: detection cache write failed", e)
+            }
         dirty = false
     }
 
@@ -126,9 +137,17 @@ class ModuleDetectionCache(private val file: File) {
         runCatching {
             if (!file.isFile) return@runCatching
             file.forEachLine { line ->
+                parseLine(line)?.let { (key, manifest) -> entries[key] = manifest }
+            }
+        }
+    }
+
+    private fun parseLine(line: String): Pair<Key, ModuleManifest>? =
+        runCatching {
                 val f = line.split('\t')
-                if (f.size != 10) return@forEachLine
-                entries[Key(f[0], f[1].toLong(), f[2].toLong())] =
+                if (f.size != 10) return@runCatching null
+                val key = Key(f[0], f[1].toLong(), f[2].toLong())
+                val manifest =
                     ModuleManifest(
                         isModule = f[3] == "1",
                         isLegacy = f[4] == "1",
@@ -138,14 +157,38 @@ class ModuleDetectionCache(private val file: File) {
                         scope = decode(f[8]).split(SCOPE_SEPARATOR).filter { it.isNotEmpty() },
                         description = decode(f[9]),
                     )
+                key to manifest
             }
-        }
-    }
+            .getOrNull()
 
     // Descriptions carry newlines and tabs of their own, which would otherwise end the record.
     private fun encode(value: String): String =
-        Base64.encodeToString(value.toByteArray(), Base64.NO_WRAP)
+        Base64.getEncoder().encodeToString(value.toByteArray(Charsets.UTF_8))
 
     private fun decode(value: String): String =
-        runCatching { String(Base64.decode(value, Base64.NO_WRAP)) }.getOrDefault("")
+        runCatching { String(Base64.getDecoder().decode(value), Charsets.UTF_8) }.getOrDefault("")
+
+    /** Test-only accessor that triggers lazy load and looks up a cached entry without PM/APK I/O. */
+    internal fun getCachedForTest(
+        packageName: String,
+        versionCode: Long,
+        updatedAt: Long,
+    ): ModuleManifest? {
+        load()
+        return entries[Key(packageName, versionCode, updatedAt)]
+    }
+
+    /** Test-only helper to seed an entry and mark dirty so [flush] can be verified on disk. */
+    internal fun putForTest(
+        packageName: String,
+        versionCode: Long,
+        updatedAt: Long,
+        manifest: ModuleManifest,
+    ) {
+        load()
+        val key = Key(packageName, versionCode, updatedAt)
+        touched += key
+        entries[key] = manifest
+        dirty = true
+    }
 }

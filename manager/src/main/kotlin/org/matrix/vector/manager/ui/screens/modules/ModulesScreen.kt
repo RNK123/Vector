@@ -121,6 +121,7 @@ import org.matrix.vector.ui.show
 import org.matrix.vector.manager.ui.components.PackageActionResult
 import org.matrix.vector.ui.PanelHeader
 import org.matrix.vector.ui.SearchField
+import org.matrix.vector.ui.locale.currentLocale
 import org.matrix.vector.ui.theme.Mono
 import androidx.compose.material3.Surface
 import androidx.compose.ui.platform.LocalContext
@@ -175,8 +176,9 @@ fun ModulesScreen(
     var showUpdates by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val locale = currentLocale()
     val snackbars = remember { SnackbarHostState() }
-    val actionScope = rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
 
     /**
      * One sentence for a batch: whatever actually happened.
@@ -208,7 +210,7 @@ fun ModulesScreen(
     }
 
     fun reportBatch(result: Pair<String, SnackbarTone>) {
-        actionScope.launch { snackbars.show(result.first, result.second) }
+        scope.launch { snackbars.show(result.first, result.second) }
     }
 
     // Long-press actions all speak through this one snackbar, and a two-stage action calls it more
@@ -217,9 +219,8 @@ fun ModulesScreen(
         val text =
             result.argument?.let { context.getString(result.messageRes, it) }
                 ?: context.getString(result.messageRes)
-        actionScope.launch { snackbars.show(text, result.tone) }
+        scope.launch { snackbars.show(text, result.tone) }
     }
-    val scope = rememberCoroutineScope()
     val backedUp = stringResource(R.string.modules_backup_done)
     val backupFailed = stringResource(R.string.modules_backup_failed)
     val restored = stringResource(R.string.modules_restore_done)
@@ -231,8 +232,14 @@ fun ModulesScreen(
             if (uri != null) {
                 viewModel.backupTo(uri) { count ->
                     scope.launch {
-                        if (count != null) snackbars.show(String.format(backedUp, count), SnackbarTone.Success)
-                        else snackbars.show(backupFailed, SnackbarTone.Failure)
+                        if (count != null) {
+                            snackbars.show(
+                                String.format(locale, backedUp, count),
+                                SnackbarTone.Success,
+                            )
+                        } else {
+                            snackbars.show(backupFailed, SnackbarTone.Failure)
+                        }
                     }
                 }
             }
@@ -244,9 +251,14 @@ fun ModulesScreen(
             if (uri != null) {
                 viewModel.backupSelectedTo(uri) { count ->
                     scope.launch {
-                        if (count != null)
-                            snackbars.show(String.format(backedUp, count), SnackbarTone.Success)
-                        else snackbars.show(backupFailed, SnackbarTone.Failure)
+                        if (count != null) {
+                            snackbars.show(
+                                String.format(locale, backedUp, count),
+                                SnackbarTone.Success,
+                            )
+                        } else {
+                            snackbars.show(backupFailed, SnackbarTone.Failure)
+                        }
                     }
                 }
             }
@@ -257,12 +269,14 @@ fun ModulesScreen(
             if (uri != null) {
                 viewModel.restoreFrom(uri) { outcome ->
                     scope.launch {
-                        if (outcome != null)
+                        if (outcome != null) {
                             snackbars.show(
-                                String.format(restored, outcome.restored, outcome.skipped),
+                                String.format(locale, restored, outcome.restored, outcome.skipped),
                                 SnackbarTone.Success,
                             )
-                        else snackbars.show(restoreFailed, SnackbarTone.Failure)
+                        } else {
+                            snackbars.show(restoreFailed, SnackbarTone.Failure)
+                        }
                     }
                 }
             }
@@ -632,35 +646,34 @@ private fun ModuleFilterButton(
             }
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-LocalizedOverlay {
-
-            ModuleFilter.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes())) },
-                    trailingIcon = {
-                        if (option == filter) Icon(Icons.Rounded.Check, contentDescription = null)
-                    },
-                    onClick = {
-                        onFilterChange(option)
-                        menuOpen = false
-                    },
-                )
-            }
-            HorizontalDivider()
-            ModuleSort.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(option.labelRes())) },
-                    trailingIcon = {
-                        if (option == sort) Icon(Icons.Rounded.Check, contentDescription = null)
-                    },
-                    onClick = {
-                        onSortChange(option)
-                        menuOpen = false
-                    },
-                )
+            LocalizedOverlay {
+                ModuleFilter.entries.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(option.labelRes())) },
+                        trailingIcon = {
+                            if (option == filter) Icon(Icons.Rounded.Check, contentDescription = null)
+                        },
+                        onClick = {
+                            onFilterChange(option)
+                            menuOpen = false
+                        },
+                    )
+                }
+                HorizontalDivider()
+                ModuleSort.entries.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(option.labelRes())) },
+                        trailingIcon = {
+                            if (option == sort) Icon(Icons.Rounded.Check, contentDescription = null)
+                        },
+                        onClick = {
+                            onSortChange(option)
+                            menuOpen = false
+                        },
+                    )
+                }
             }
         }
-}
     }
 }
 

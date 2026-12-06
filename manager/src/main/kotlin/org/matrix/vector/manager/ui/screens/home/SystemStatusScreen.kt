@@ -75,7 +75,9 @@ import org.matrix.vector.ui.SnackbarTone
 import org.matrix.vector.ui.SharedSnackbarHost
 import org.matrix.vector.ui.copyToClipboard
 import org.matrix.vector.ui.show
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.matrix.vector.ui.theme.Mono
 
 /**
@@ -123,9 +125,13 @@ fun SystemStatusScreen(
                 )
             buildSections(status, device, english)
         }
-    // Read once per visit rather than watched: a crash cannot be recorded while this screen is on
-    // screen, because the process that would record it is the one drawing it.
-    var crash by remember { mutableStateOf(CrashRecorder.newest(context)) }
+    // Read once per visit on IO rather than synchronously during composition: a crash cannot be
+    // recorded while this screen is on screen, because the process that would record it is the one
+    // drawing it.
+    var crash by remember { mutableStateOf<CrashReport?>(null) }
+    LaunchedEffect(Unit) {
+        crash = withContext(Dispatchers.IO) { CrashRecorder.newest(context) }
+    }
     // The two switches below belong to the framework, so they are only live while it is.
     val daemonAlive = status.daemonUsable
     val snackbars = remember { SnackbarHostState() }
@@ -154,9 +160,9 @@ fun SystemStatusScreen(
                             // into an issue, where the grouping is as useful as it is on screen.
                             copyToClipboard(
                                 context,
-                                englishSections.joinToString("\n\n") { (heading, items) ->
-                                    heading +
-                                        items.joinToString("") {
+                                englishSections.joinToString("\n\n") { section ->
+                                    section.heading +
+                                        section.items.joinToString("") {
                                             // With the detail, which the screen only sets apart
                                             // rather than shortens. Where a build came from is
                                             // half of what makes the stamp worth pasting.
@@ -192,16 +198,16 @@ fun SystemStatusScreen(
                         report = report,
                         onOpenTrace = onOpenCrash,
                         onClear = {
-                            CrashRecorder.clear(context)
                             crash = null
+                            scope.launch(Dispatchers.IO) { CrashRecorder.clear(context) }
                         },
                     )
                     Spacer(Modifier.height(4.dp))
                 }
             }
-            sections.forEach { (heading, items) ->
-                item(key = "h:$heading") { SectionHeading(heading) }
-                items(items, key = { it.label }) { row -> InfoRow(row) }
+            sections.forEach { section ->
+                item(key = "h:${section.id}") { SectionHeading(section.heading) }
+                items(section.items, key = { "${section.id}:${it.id}" }) { row -> InfoRow(row) }
             }
 
             // Framework behaviour, set from the screen that reports on the framework.
@@ -697,8 +703,12 @@ private enum class Health {
     Neutral,
 }
 
+/** A titled group of status rows with a stable, locale-independent identity. */
+private data class InfoSection(val id: String, val heading: String, val items: List<InfoItem>)
+
 /** A row of the status page. */
 private data class InfoItem(
+    val id: String,
     val label: String,
     val value: String,
     /** The tail of the value that is context rather than identity; set apart, never dropped. */
@@ -719,10 +729,10 @@ private data class InfoItem(
  * A stamp that names no commit — "unknown", from a build made where git could not be asked — is not
  * cut at all. It goes to the muted half whole, because none of it is an identifier.
  */
-private fun buildRow(label: String, number: String, reported: String?): InfoItem {
-    val stamp = reported?.takeIf { it.isNotBlank() } ?: return InfoItem(label, number)
+private fun buildRow(id: String, label: String, number: String, reported: String?): InfoItem {
+    val stamp = reported?.takeIf { it.isNotBlank() } ?: return InfoItem(id, label, number)
     val commit = buildStamp(stamp).commit.orEmpty()
-    return InfoItem(label, "$number  ·  $commit", detail = stamp.removePrefix(commit))
+    return InfoItem(id, label, "$number  ·  $commit", detail = stamp.removePrefix(commit))
 }
 
 /** A heading, so the page reads as three short lists rather than one long one. */
@@ -747,88 +757,124 @@ private fun buildSections(
     status: FrameworkStatus,
     device: DeviceInfo,
     context: Context,
-): List<Pair<String, List<InfoItem>>> {
+): List<InfoSection> {
     val unknown = "—"
     fun str(id: Int) = context.getString(id)
     return listOf(
-        str(R.string.info_section_build) to
-            listOf(
-                // The exact build, not just its number. Two builds share a version code whenever
-                // they sit at the same depth on different branches, so the stamp names where the
-                // build came from as well as the commit: the repository for a CI build, the machine
-                // for a local one from a modified tree. That is what a bug report needs and what
-                // the number alone cannot give.
-                buildRow(
-                    str(R.string.info_framework_version),
-                    status.versionLabel ?: unknown,
-                    status.commit,
-                ),
-                // Named separately from the framework, because they are flashed separately and are
-                // not always the same build. When these two disagree, that is the answer to a whole
-                // class of "it behaves oddly" reports.
-                buildRow(
-                    str(R.string.info_manager_version),
-                    "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                    BuildConfig.VERSION_HASH,
-                ),
-                // Named by which scale the number is on. The two share a field and nothing else: 93
-                // is a legacy Xposed API, 101 is a libxposed one, and calling both "Xposed API" is
-                // how a reader ends up comparing versions that were never comparable.
-                InfoItem(
-                    str(
-                        if (status.apiVersion?.let { XposedApi.isLibxposed(it) } == true)
-                            R.string.info_api_version_libxposed
-                        else R.string.info_api_version
+        InfoSection(
+            id = "build",
+            heading = str(R.string.info_section_build),
+            items =
+                listOf(
+                    // The exact build, not just its number. Two builds share a version code
+                    // whenever they sit at the same depth on different branches, so the stamp names
+                    // where the build came from as well as the commit: the repository for a CI
+                    // build, the machine for a local one from a modified tree. That is what a bug
+                    // report needs and what the number alone cannot give.
+                    buildRow(
+                        id = "framework_version",
+                        label = str(R.string.info_framework_version),
+                        number = status.versionLabel ?: unknown,
+                        reported = status.commit,
                     ),
-                    status.apiVersion?.toString() ?: unknown,
-                ),
-                InfoItem(str(R.string.info_manager_package), context.packageName),
-            ),
-        str(R.string.info_section_health) to
-            listOfNotNull(
-                InfoItem(
-                    str(R.string.info_selinux),
-                    str(
-                        if (status.sepolicyLoaded) R.string.info_loaded
-                        else R.string.info_not_loaded
+                    // Named separately from the framework, because they are flashed separately and
+                    // are not always the same build. When these two disagree, that is the answer to
+                    // a whole class of "it behaves oddly" reports.
+                    buildRow(
+                        id = "manager_version",
+                        label = str(R.string.info_manager_version),
+                        number = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        reported = BuildConfig.VERSION_HASH,
                     ),
-                    health = if (status.sepolicyLoaded) Health.Good else Health.Bad,
-                    monospace = false,
-                ),
-                InfoItem(
-                    str(R.string.info_system_server),
-                    str(
-                        if (status.systemServerInjected) R.string.info_injected
-                        else R.string.info_not_injected
-                    ),
-                    health = if (status.systemServerInjected) Health.Good else Health.Bad,
-                    monospace = false,
-                ),
-                // Omitted below Android 10, where there is no wrapper to report on: the daemon only
-                // starts that machinery from Q and answers DEX2OAT_OK before then, so the row read
-                // "Supported", in green, for a feature the device does not have. A reader chasing a
-                // module that will not hook was being told this part was fine.
-                if (device.sdkInt < Build.VERSION_CODES.Q) null
-                else
+                    // Named by which scale the number is on. The two share a field and nothing
+                    // else: 93 is a legacy Xposed API, 101 is a libxposed one, and calling both
+                    // "Xposed API" is how a reader ends up comparing versions that were never
+                    // comparable.
                     InfoItem(
-                        str(R.string.info_dex2oat),
-                        dex2oatLabel(context, status.dex2oatWrapperState),
-                        health =
-                            if (status.dex2oatWrapperState == IManagerService.DEX2OAT_OK)
-                                Health.Good
-                            else Health.Bad,
+                        id = "api_version",
+                        label =
+                            str(
+                                if (status.apiVersion?.let { XposedApi.isLibxposed(it) } == true)
+                                    R.string.info_api_version_libxposed
+                                else R.string.info_api_version
+                            ),
+                        value = status.apiVersion?.toString() ?: unknown,
+                    ),
+                    InfoItem(
+                        id = "manager_package",
+                        label = str(R.string.info_manager_package),
+                        value = context.packageName,
+                    ),
+                ),
+        ),
+        InfoSection(
+            id = "health",
+            heading = str(R.string.info_section_health),
+            items =
+                listOfNotNull(
+                    InfoItem(
+                        id = "selinux",
+                        label = str(R.string.info_selinux),
+                        value =
+                            str(
+                                if (status.sepolicyLoaded) R.string.info_loaded
+                                else R.string.info_not_loaded
+                            ),
+                        health = if (status.sepolicyLoaded) Health.Good else Health.Bad,
                         monospace = false,
                     ),
-            ),
-        str(R.string.info_section_device) to
-            listOf(
-                InfoItem(
-                    str(R.string.info_android),
-                    "${device.androidRelease} (API ${device.sdkInt})",
+                    InfoItem(
+                        id = "system_server",
+                        label = str(R.string.info_system_server),
+                        value =
+                            str(
+                                if (status.systemServerInjected) R.string.info_injected
+                                else R.string.info_not_injected
+                            ),
+                        health = if (status.systemServerInjected) Health.Good else Health.Bad,
+                        monospace = false,
+                    ),
+                    // Omitted below Android 10, where there is no wrapper to report on: the daemon
+                    // only starts that machinery from Q and answers DEX2OAT_OK before then, so the
+                    // row read "Supported", in green, for a feature the device does not have. A
+                    // reader chasing a module that will not hook was being told this part was fine.
+                    if (device.sdkInt < Build.VERSION_CODES.Q) null
+                    else
+                        InfoItem(
+                            id = "dex2oat",
+                            label = str(R.string.info_dex2oat),
+                            value = dex2oatLabel(context, status.dex2oatWrapperState),
+                            health =
+                                if (status.dex2oatWrapperState == IManagerService.DEX2OAT_OK)
+                                    Health.Good
+                                else Health.Bad,
+                            monospace = false,
+                        ),
                 ),
-                InfoItem(str(R.string.info_device), device.device, monospace = false),
-                InfoItem(str(R.string.info_abi), device.abi),
-            ),
+        ),
+        InfoSection(
+            id = "device",
+            heading = str(R.string.info_section_device),
+            items =
+                listOf(
+                    InfoItem(
+                        id = "android",
+                        label = str(R.string.info_android),
+                        value = "${device.androidRelease} (API ${device.sdkInt})",
+                    ),
+                    InfoItem(
+                        id = "device",
+                        label = str(R.string.info_device),
+                        value = device.device,
+                        monospace = false,
+                    ),
+                    InfoItem(
+                        id = "abi",
+                        label = str(R.string.info_abi),
+                        value = device.abi,
+                    ),
+                ),
+        ),
     )
 }
 

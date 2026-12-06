@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,7 +43,7 @@ import androidx.compose.ui.unit.dp
 /** The module's icon, and the slot it is drawn in whether or not it is selected. */
 private val ICON_SIZE = 48.dp
 
-/** Room for a version and its mark. Anything longer scrolls past instead of pushing. */
+/** Upper bound for a version and its mark so an over-long build tag cannot crowd the title. */
 private val VERSION_WIDTH = 104.dp
 
 /** The strip along the bottom of a row that the reach sits in — reserved only when there is one. */
@@ -178,16 +179,19 @@ fun ModuleRow(
                 )
         ) {
             Column(Modifier.padding(bottom = if (hasReach) REACH_BAND else 0.dp)) {
-                // The title's band. Both halves are fixed and both scroll, so however long a name or
-                // version string becomes neither can reach the other.
+                // The title takes whatever width the version does not need, ellipsising cleanly if
+                // it still overflows; the version wraps its own content up to VERSION_WIDTH so a
+                // short tag like "1.0" never steals space from the title.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ScrollingLabel(
+                    Text(
                         text = name,
                         style =
                             MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.SemiBold
                             ),
                         color = nameColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
                     if (versionName.isNotBlank()) {
@@ -195,10 +199,10 @@ fun ModuleRow(
                         UpdatableVersion(
                             text = versionName,
                             hasUpdate = hasUpdate,
-                            marquee = true,
+                            marquee = false,
                             color = colors.onSurfaceVariant,
                             modifier =
-                                Modifier.width(VERSION_WIDTH)
+                                Modifier.widthIn(max = VERSION_WIDTH)
                                     .then(
                                         if (onVersionClick == null) Modifier
                                         else

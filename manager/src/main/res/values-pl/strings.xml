@@ -15,13 +15,7 @@
     <!-- Rearranging the panels, and the ball that can stand in for the bar -->
     <string name="panels_done">Gotowe</string>
     <!-- Example: "Hide Store". The name is one of the four panels above. -->
-    <string name="panels_hide">Ukryj %1$s</string>
-    <string name="panels_show">Pokaż %1$s</string>
     <!-- Spoken actions while rearranging: a drag cannot be made with touch exploration on -->
-    <string name="panels_move_earlier">Przesuń wcześniej</string>
-    <string name="panels_move_later">Przesuń dalej</string>
-    <string name="panels_ball_open">Otwórz nawigację</string>
-    <string name="panels_ball_close">Zamknij nawigację</string>
     <!-- Framework status -->
     <string name="status_active">Aktywny</string>
     <string name="status_degraded">Problemy</string>
@@ -50,14 +44,7 @@
     <string name="crash_when_value">%1$s w %2$s</string>
     <string name="crash_open_trace">Zobacz ślad stosu</string>
     <string name="crash_trace">Awaria</string>
-    <string name="crash_caused_by">Spowodowana przez</string>
     <!-- The frames printStackTrace replaced with "... N more" because it had printed them already. -->
-    <plurals name="crash_frames_elided">
-        <item quantity="one">%1$d ramka więcej, taka sama jak powyżej</item>
-        <item quantity="few">%1$d ramki więcej, takie same jak powyżej</item>
-        <item quantity="many">%1$d ramek więcej, takich samych jak powyżej</item>
-        <item quantity="other">%1$d ramek więcej, takich samych jak powyżej</item>
-    </plurals>
     <string name="crash_unreadable">Nie udało się odczytać tej awarii. Skopiuj ją i dołącz do raportu w obecnej formie.</string>
     <!-- System status detail -->
     <string name="system_status">Stan systemu</string>
@@ -193,11 +180,9 @@
     <string name="modules_restore_done">Przywrócono %1$d modułów, pominięto %2$d, które nie zostały tutaj zainstalowane.</string>
     <string name="modules_restore_failed">Nie udało się odczytać tej kopii.</string>
     <string name="modules_search_hint">Wyszukaj moduły</string>
-    <string name="modules_clear_search">Wyczyść wyszukiwanie</string>
     <string name="modules_filter">Filtr</string>
     <string name="modules_section_active">Uruchomione</string>
     <string name="modules_section_inactive">Nieuruchomione</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Najpierw uruchomione</string>
     <string name="modules_sort_name">Według nazwy</string>
     <string name="modules_sort_recent">Ostatnio zaktualizowane</string>
@@ -266,6 +251,8 @@
     <string name="scope_apply_effect">Każda aplikacja zastosuje to przy następnym uruchomieniu.</string>
     <string name="scope_apply">Zastosuj</string>
     <string name="scope_discard">Odrzuć</string>
+    <string name="scope_discard_title">Odrzucić zmiany?</string>
+    <string name="scope_discard_body">Zmiany zakresu nie zostały zastosowane. Wyjście teraz spowoduje ich odrzucenie.</string>
     <string name="scope_applied">Zakres zastosowany.</string>
     <string name="scope_apply_failed">Framework odrzucił nowy zakres.</string>
     <string name="scope_toggle_failed">Framework odrzucił tę zmianę.</string>
@@ -309,8 +296,6 @@
     <string name="retry">Spróbuj ponownie</string>
     <string name="appearance_color">Kolor</string>
     <string name="appearance_custom_color">Wybierz kolor</string>
-    <string name="modules_expand">Pokaż pełny opis</string>
-    <string name="modules_collapse">Pokaż mniej</string>
     <string name="action_optimize_summary">Ponownie kompiluje aplikację, aby ART przestał wbudowywać metody, których moduł potrzebuje do podłączenia</string>
     <string name="modules_scope_framework">Podłącza się do frameworka systemu</string>
     <string name="scope_origin_locked">Ustalone przez moduł</string>
@@ -425,9 +410,6 @@
     <string name="report_root_refused">Odmówiono dostępu root. Zezwól Vectorowi na dostęp w swoim menedżerze roota, a następnie spróbuj ponownie%1$s</string>
     <string name="home_custom_build">Niestandardowa kompilacja — nowsza niż główna</string>
     <string name="language_title">Język</string>
-    <string name="language_system">Domyślny systemowy</string>
-    <string name="language_system_summary">Używaj języka ustawionego w telefonie</string>
-    <string name="language_help_short">Tłumacz</string>
     <string name="language_help">Pomóż tłumaczyć Vector</string>
     <string name="update_title">Aktualizacja frameworka</string>
     <string name="update_channel_canary">Kompilacja Canary</string>
@@ -445,6 +427,8 @@
     <string name="update_root_unknown">Ta kompilacja frameworka nie informuje, która implementacja roota jest zainstalowana.</string>
     <string name="update_root_multiple">Znaleziono dwie implementacje roota. Vector nie zgadnie, która z nich jest właścicielem modułu.</string>
     <string name="update_failed_start">Nie można uruchomić instalatora.</string>
+    <string name="update_download_failed">Pobieranie nie powiodło się: %1$s</string>
+    <string name="update_daemon_refused">Demon odrzucił instalację: %1$s</string>
     <string name="update_failed_download">Nie udało się pobrać aktualizacji.</string>
     <string name="update_failed_exit">Instalator zakończył się niepowodzeniem (kod wyjścia %1$d).</string>
     <string name="scope_framework_shared">Jeden proces współdzielony przez każdego użytkownika, co ma wpływ na całe urządzenie</string>

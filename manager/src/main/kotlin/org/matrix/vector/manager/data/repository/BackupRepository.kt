@@ -1,6 +1,9 @@
 package org.matrix.vector.manager.data.repository
 import android.content.Context
 import android.net.Uri
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import kotlinx.coroutines.CancellationException
@@ -61,12 +64,10 @@ class BackupRepository(private val context: Context, private val daemon: DaemonC
     suspend fun backupTo(uri: Uri, only: Set<String> = emptySet()): Result<Int> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val enabled =
-                    daemon.getEnabledModules().getOrThrow().let {
-                        if (only.isEmpty()) it else it.filter { pkg -> pkg in only }
-                    }
+                val enabledSet = daemon.getEnabledModules().getOrThrow().toSet()
+                val targets = if (only.isEmpty()) enabledSet.toList() else only.sorted()
                 val modules =
-                    enabled.map { packageName ->
+                    targets.map { packageName ->
                         val scope =
                             daemon
                                 .getModuleScope(packageName)
@@ -78,7 +79,11 @@ class BackupRepository(private val context: Context, private val daemon: DaemonC
                                 }
                                 .getOrDefault(emptyList())
                                 .map { BackupTarget(it.packageName, it.userId) }
-                        BackupModule(packageName, enabled = true, scope = scope)
+                        BackupModule(
+                            packageName = packageName,
+                            enabled = packageName in enabledSet,
+                            scope = scope,
+                        )
                     }
 
                 val payload =
@@ -110,7 +115,7 @@ class BackupRepository(private val context: Context, private val daemon: DaemonC
             runCatching {
                 val text =
                     context.contentResolver.openInputStream(uri)?.use { input ->
-                        GZIPInputStream(input).use { it.readBytes().decodeToString() }
+                        GZIPInputStream(input).use { readBoundedUtf8(it, MAX_BACKUP_BYTES) }
                     } ?: error("could not open the chosen file for reading")
 
                 val payload = json.decodeFromString<BackupFile>(text)
@@ -133,22 +138,20 @@ class BackupRepository(private val context: Context, private val daemon: DaemonC
                         skipped++
                         return@forEach
                     }
-                    if (module.scope.isNotEmpty()) {
-                        val scope =
-                            module.scope.map { target ->
-                                ScopeEntry().apply {
-                                    packageName = target.packageName
-                                    userId = target.userId
-                                }
+                    val scope =
+                        module.scope.map { target ->
+                            ScopeEntry().apply {
+                                packageName = target.packageName
+                                userId = target.userId
                             }
-                        val scopeResult = daemon.setModuleScope(module.packageName, scope)
-                        if (!scopeResult.getOrDefault(false)) {
-                            logE(
-                                "restore: scope of ${module.packageName} not applied " +
-                                    "(${scope.size} targets)",
-                                scopeResult.exceptionOrNull(),
-                            )
                         }
+                    val scopeResult = daemon.setModuleScope(module.packageName, scope)
+                    if (!scopeResult.getOrDefault(false)) {
+                        logE(
+                            "restore: scope of ${module.packageName} not applied " +
+                                "(${scope.size} targets)",
+                            scopeResult.exceptionOrNull(),
+                        )
                     }
                     restored++
                 }
@@ -163,7 +166,26 @@ class BackupRepository(private val context: Context, private val daemon: DaemonC
                 }
         }
 
-    private companion object {
+    internal companion object {
         const val FORMAT_VERSION = 1
+
+        /** Upper bound on decompressed backup JSON so a corrupt or crafted gzip cannot OOM the host. */
+        const val MAX_BACKUP_BYTES = 16 * 1024 * 1024
+
+        fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_BACKUP_BYTES): String {
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(8 * 1024)
+            var total = 0
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                total += read
+                if (total > maxBytes) {
+                    throw IOException("Backup file exceeds maximum decompressed size ($maxBytes bytes)")
+                }
+                out.write(buffer, 0, read)
+            }
+            return out.toByteArray().decodeToString()
+        }
     }
 }

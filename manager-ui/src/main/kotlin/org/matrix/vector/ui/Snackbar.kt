@@ -20,14 +20,17 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -63,15 +66,21 @@ class TonedSnackbarVisuals(
     val tone: SnackbarTone = SnackbarTone.Neutral,
     override val duration: SnackbarDuration =
         if (tone == SnackbarTone.Failure) SnackbarDuration.Long else SnackbarDuration.Short,
+    override val actionLabel: String? = null,
 ) : SnackbarVisuals {
-    override val actionLabel: String? = null
     override val withDismissAction: Boolean = false
 }
 
 /** Shows a toned message, replacing whatever is on screen. */
-suspend fun SnackbarHostState.show(message: String, tone: SnackbarTone = SnackbarTone.Neutral) {
+suspend fun SnackbarHostState.show(
+    message: String,
+    tone: SnackbarTone = SnackbarTone.Neutral,
+    duration: SnackbarDuration =
+        if (tone == SnackbarTone.Failure) SnackbarDuration.Long else SnackbarDuration.Short,
+    actionLabel: String? = null,
+): SnackbarResult {
     currentSnackbarData?.dismiss()
-    showSnackbar(TonedSnackbarVisuals(message, tone))
+    return showSnackbar(TonedSnackbarVisuals(message, tone, duration, actionLabel))
 }
 
 /**
@@ -110,6 +119,8 @@ fun SharedSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifi
                 else -> colors.primary
             }
 
+        val actionLabel = data.visuals.actionLabel
+
         // Lifted rather than inverted: it still reads as laid over the screen without being the
         // opposite colour to it.
         Snackbar(
@@ -117,6 +128,17 @@ fun SharedSnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifi
             shape = RoundedCornerShape(20.dp),
             containerColor = container,
             contentColor = content,
+            action =
+                actionLabel?.let { label ->
+                    {
+                        TextButton(
+                            onClick = { data.performAction() },
+                            colors = ButtonDefaults.textButtonColors(contentColor = accent),
+                        ) {
+                            Text(label)
+                        }
+                    }
+                },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(

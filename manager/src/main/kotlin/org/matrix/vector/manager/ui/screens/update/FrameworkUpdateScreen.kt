@@ -34,7 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +68,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import org.matrix.vector.ipc.IFrameworkInstallReceiver
 import org.matrix.vector.manager.R
 import org.matrix.vector.manager.data.repository.FlashStep
@@ -109,7 +108,6 @@ fun FrameworkUpdateScreen(
     val selected by viewModel.selected.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val direction by viewModel.direction.collectAsStateWithLifecycle()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var versionsOpen by remember { mutableStateOf(false) }
     // The screen is about whichever release is selected, which defaults to the update when there
     // is one and to the newest known build otherwise — so the page has something to show and
@@ -191,7 +189,7 @@ fun FrameworkUpdateScreen(
                 flash = flash,
                 onFlash = { viewModel.flash() },
                 onCancelDownload = viewModel::cancelDownload,
-                onReboot = { scope.launch { viewModel.reboot() } },
+                onReboot = viewModel::reboot,
                 onDismiss = viewModel::acknowledge,
             )
         },
@@ -279,7 +277,7 @@ private fun InstallLog(lines: List<String>, terminal: Boolean) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
     ) {
-        items(lines) { line ->
+        itemsIndexed(lines, key = { index, _ -> index }) { _, line ->
             Text(
                 text = line,
                 style = LogLine,
@@ -346,7 +344,7 @@ private fun UpdateBar(
                 Spacer(Modifier.height(8.dp))
                 if (flash.total > 0) {
                     LinearProgressIndicator(
-                        progress = { flash.bytes.toFloat() / flash.total },
+                        progress = { (flash.bytes.toFloat() / flash.total).coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {

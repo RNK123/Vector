@@ -6,12 +6,6 @@
     <string name="nav_logs">گزارش‌ها</string>
 
     <string name="panels_done">انجام شد</string>
-    <string name="panels_hide">پنهان کردن %1$s</string>
-    <string name="panels_show">نمایش %1$s</string>
-    <string name="panels_move_earlier">انتقال به جلو</string>
-    <string name="panels_move_later">انتقال به عقب</string>
-    <string name="panels_ball_open">باز کردن ناوبری</string>
-    <string name="panels_ball_close">بستن ناوبری</string>
 
     <string name="status_active">فعال</string>
     <string name="status_degraded">نیازمند توجه</string>
@@ -106,11 +100,9 @@
     <string name="modules_restore_done">%1$d ماژول بازگردانده شد؛ %2$d مورد که اینجا نصب نیست نادیده گرفته شد.</string>
     <string name="modules_restore_failed">خواندن آن پشتیبان ممکن نشد.</string>
     <string name="modules_search_hint">جستجوی ماژول</string>
-    <string name="modules_clear_search">پاک کردن جستجو</string>
     <string name="modules_filter">پالایه</string>
     <string name="modules_section_active">در حال اجرا</string>
     <string name="modules_section_inactive">متوقف</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">نخست در حال اجرا</string>
     <string name="modules_sort_name">بر پایهٔ نام</string>
     <string name="modules_sort_recent">تازه به‌روز شده</string>
@@ -171,6 +163,8 @@
     <string name="scope_pending">%1$d افزوده، %2$d برداشته</string>
     <string name="scope_apply">اعمال</string>
     <string name="scope_discard">دور انداختن</string>
+    <string name="scope_discard_title">تغییرات نادیده گرفته شوند؟</string>
+    <string name="scope_discard_body">تغییرات دامنه اعمال نشده‌اند. خروج اکنون آن‌ها را دور می‌اندازد.</string>
     <string name="scope_applied">دامنه اعمال شد.</string>
     <string name="scope_apply_failed">چارچوب دامنهٔ تازه را نپذیرفت.</string>
     <string name="scope_toggle_failed">چارچوب آن تغییر را نپذیرفت.</string>
@@ -199,8 +193,6 @@
 
     <string name="appearance_color">رنگ</string>
     <string name="appearance_custom_color">یک رنگ برگزینید</string>
-    <string name="modules_expand">نمایش توضیح کامل</string>
-    <string name="modules_collapse">نمایش کمتر</string>
     <string name="action_optimize_summary">برنامه را از نو ترجمه می‌کند تا ART متدهایی را که ماژول باید به آن‌ها قلاب بزند درون‌ریزی نکند</string>
     <string name="modules_scope_framework">به چارچوب سامانه قلاب می‌زند</string>
     <string name="scope_origin_locked">ثابت‌شده از سوی ماژول</string>
@@ -259,10 +251,7 @@
     <string name="report_root_refused">روت رد شد. در مدیر روت خود به Vector اجازه دهید و دوباره تلاش کنید%1$s</string>
     <string name="home_custom_build">ساخت شخصی — جلوتر از master</string>
     <string name="language_title">زبان</string>
-    <string name="language_system">پیش‌فرض سامانه</string>
-    <string name="language_system_summary">هماهنگ با زبانی که روی گوشی تنظیم شده است</string>
 
-    <string name="language_help_short">ترجمه</string>
     <string name="language_help">در ترجمهٔ Vector کمک کنید</string>
 
     <string name="update_title">به‌روزرسانی چارچوب</string>
@@ -280,6 +269,8 @@
     <string name="update_no_root">هیچ پیاده‌سازی روتی یافت نشد، پس چیزی نمی‌توان نصب کرد.</string>
     <string name="update_root_multiple">دو پیاده‌سازی روت یافت شد. Vector حدس نمی‌زند کدام‌یک ماژول را مدیریت می‌کند.</string>
     <string name="update_failed_start">نصب‌کننده اجرا نشد.</string>
+    <string name="update_download_failed">بارگیری ناموفق بود: %1$s</string>
+    <string name="update_daemon_refused">دیمن نصب را رد کرد: %1$s</string>
     <string name="update_failed_download">به‌روزرسانی بارگیری نشد.</string>
     <string name="update_failed_exit">نصب‌کننده شکست خورد (کد %1$d).</string>
     <string name="scope_framework_shared">یک فرایند که همهٔ کاربران در آن شریک‌اند، پس این کل دستگاه را تحت تأثیر می‌گذارد</string>
@@ -381,11 +372,6 @@
     <string name="crash_when_value">%1$s در %2$s</string>
     <string name="crash_open_trace">دیدن رد خطا</string>
     <string name="crash_trace">خرابی</string>
-    <string name="crash_caused_by">ناشی از</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">%1$d قاب دیگر، مانند بالا</item>
-        <item quantity="other">%1$d قاب دیگر، مانند بالا</item>
-    </plurals>
     <string name="crash_unreadable">این خرابی خوانده نشد. آن را همان‌گونه که هست رونوشت کنید و به گزارش پیوست کنید.</string>
     <string name="force_launcher_icons">جلوگیری از پنهان کردن نماد برنامه‌ها در لانچر</string>
     <string name="force_launcher_icons_summary">از Android 10 به بعد، برنامه‌ای که نماد خود را در لانچر پنهان می‌کند، نمادی جایگزین می‌گیرد که صفحهٔ اطلاعات برنامه را باز می‌کند. این را خاموش کنید تا پنهان بماند — شاید لانچر شما تا راه‌اندازی دوبارهٔ خودش به‌روز نشود. برنامه‌هایی که هرگز نماد لانچر نداشته‌اند، از جمله بیشتر ماژول‌ها، تحت تأثیر قرار نمی‌گیرند.</string>

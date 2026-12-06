@@ -3,11 +3,13 @@ package org.matrix.vector.manager.data.repository
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
+import android.os.ParcelFileDescriptor
 import java.io.FileInputStream
 import java.io.InputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,7 @@ import org.matrix.vector.ipc.IManagerService
 import org.matrix.vector.manager.BuildConfig
 import org.matrix.vector.manager.data.model.ManagerCopy
 import org.matrix.vector.manager.data.model.versionCodeCompat
+import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.manager.logE
 import org.matrix.vector.manager.logW
 import org.matrix.vector.manager.ipc.DaemonClient
@@ -220,19 +223,69 @@ class ManagerInstaller(private val context: Context, private val daemon: DaemonC
             .getOrNull()
 
     /**
+     * Fetches the daemon's manager APK descriptor under [APK_TIMEOUT_MS], closing it immediately if
+     * it arrives after the timeout or after cancellation so no descriptor leaks.
+     */
+    private suspend fun fetchManagerApk(): ParcelFileDescriptor? {
+        val handoffLock = Any()
+        var abandoned = false
+        var staged: ParcelFileDescriptor? = null
+
+        val pending =
+            ServiceLocator.appScope.async(Dispatchers.IO) {
+                val pfd = daemon.getManagerApk().getOrNull() ?: return@async null
+                val closeNow =
+                    synchronized(handoffLock) {
+                        if (abandoned) {
+                            true
+                        } else {
+                            staged = pfd
+                            false
+                        }
+                    }
+                if (closeNow) {
+                    runCatching { pfd.close() }
+                    null
+                } else {
+                    pfd
+                }
+            }
+
+        fun abandon() {
+            val stray =
+                synchronized(handoffLock) {
+                    abandoned = true
+                    staged.also { staged = null }
+                }
+            if (stray != null) runCatching { stray.close() }
+        }
+
+        return try {
+            val got = withTimeoutOrNull(APK_TIMEOUT_MS) { pending.await() }
+            if (got != null) {
+                synchronized(handoffLock) { staged = null }
+                got
+            } else {
+                abandon()
+                null
+            }
+        } catch (e: CancellationException) {
+            abandon()
+            throw e
+        }
+    }
+
+    /**
      * Digests the APK the daemon would install, and closes the descriptor it came on.
      *
      * A fresh `getManagerApk` rather than anything [install] holds: that descriptor is read to its
      * end and closed by the install itself, and there is no rewinding it.
      */
     private suspend fun canonicalDigest(): ByteArray? {
-        val apk =
-            withTimeoutOrNull(APK_TIMEOUT_MS) { daemon.getManagerApk().getOrNull() } ?: return null
-        return try {
-            sha256 { FileInputStream(apk.fileDescriptor) }
-        } finally {
-            runCatching { apk.close() }
-        }
+        val apk = fetchManagerApk() ?: return null
+        // AutoCloseInputStream adopts the ParcelFileDescriptor and closes it exactly once, avoiding
+        // a double-close of the raw fd number across FileInputStream.close() + apk.close().
+        return sha256 { ParcelFileDescriptor.AutoCloseInputStream(apk) }
     }
 
     /**
@@ -269,8 +322,7 @@ class ManagerInstaller(private val context: Context, private val daemon: DaemonC
         withContext(Dispatchers.IO) {
             _state.value = ManagerInstallStep.Installing
 
-            val apk =
-                withTimeoutOrNull(APK_TIMEOUT_MS) { daemon.getManagerApk().getOrNull() }
+            val apk = fetchManagerApk()
             if (apk == null) {
                 // Either the daemon is gone, or it refused: the APK is missing from the module
                 // directory or its signature is not the one this framework was built to accept.
@@ -282,6 +334,7 @@ class ManagerInstaller(private val context: Context, private val daemon: DaemonC
             val packageInstaller = context.packageManager.packageInstaller
             var sessionId = -1
             var succeeded = false
+            var streamAdopted = false
             try {
                 val size = apk.statSize.takeIf { it > 0 } ?: -1L
                 val params =
@@ -299,7 +352,10 @@ class ManagerInstaller(private val context: Context, private val daemon: DaemonC
 
                 packageInstaller.openSession(sessionId).use { session ->
                     session.openWrite(WRITE_NAME, 0, size).use { out ->
-                        FileInputStream(apk.fileDescriptor).use { input -> input.copyTo(out) }
+                        streamAdopted = true
+                        ParcelFileDescriptor.AutoCloseInputStream(apk).use { input ->
+                            input.copyTo(out)
+                        }
                         out.flush()
                         session.fsync(out)
                     }
@@ -326,7 +382,7 @@ class ManagerInstaller(private val context: Context, private val daemon: DaemonC
                 logE("actions: manager install failed", e)
                 _state.value = ManagerInstallStep.Failed(e.message)
             } finally {
-                runCatching { apk.close() }
+                if (!streamAdopted) runCatching { apk.close() }
                 // A session left staged holds the bytes written so far, and they accumulate.
                 if (!succeeded && sessionId != -1) {
                     runCatching { packageInstaller.abandonSession(sessionId) }

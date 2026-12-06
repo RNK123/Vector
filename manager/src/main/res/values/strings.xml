@@ -17,13 +17,7 @@
     <!-- Rearranging the panels, and the ball that can stand in for the bar -->
     <string name="panels_done">Done</string>
     <!-- Example: "Hide Store". The name is one of the four panels above. -->
-    <string name="panels_hide">Hide %1$s</string>
-    <string name="panels_show">Show %1$s</string>
     <!-- Spoken actions while rearranging: a drag cannot be made with touch exploration on -->
-    <string name="panels_move_earlier">Move earlier</string>
-    <string name="panels_move_later">Move later</string>
-    <string name="panels_ball_open">Open navigation</string>
-    <string name="panels_ball_close">Close navigation</string>
 
     <!-- Framework status -->
     <string name="status_active">Active</string>
@@ -54,12 +48,7 @@
     <string name="crash_when_value">%1$s on %2$s</string>
     <string name="crash_open_trace">See the trace</string>
     <string name="crash_trace">Crash</string>
-    <string name="crash_caused_by">Caused by</string>
     <!-- The frames printStackTrace replaced with "... N more" because it had printed them already. -->
-    <plurals name="crash_frames_elided">
-        <item quantity="one">%1$d more frame, the same as above</item>
-        <item quantity="other">%1$d more frames, the same as above</item>
-    </plurals>
     <string name="crash_unreadable">This crash could not be read. Copy it and attach it to the report as it is.</string>
 
     <!-- System status detail -->
@@ -188,11 +177,9 @@
     <string name="modules_restore_done">Restored %1$d modules, skipped %2$d not installed here.</string>
     <string name="modules_restore_failed">Could not read that backup.</string>
     <string name="modules_search_hint">Search modules</string>
-    <string name="modules_clear_search">Clear search</string>
     <string name="modules_filter">Filter</string>
     <string name="modules_section_active">Running</string>
     <string name="modules_section_inactive">Not running</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Running first</string>
     <string name="modules_sort_name">By name</string>
     <string name="modules_sort_recent">Recently updated</string>
@@ -264,6 +251,8 @@
     <string name="scope_apply_effect">Each app picks this up the next time it starts.</string>
     <string name="scope_apply">Apply</string>
     <string name="scope_discard">Discard</string>
+    <string name="scope_discard_title">Discard changes?</string>
+    <string name="scope_discard_body">Your scope changes have not been applied. Leaving now will discard them.</string>
     <string name="scope_applied">Scope applied.</string>
     <string name="scope_apply_failed">The framework refused the new scope.</string>
     <string name="scope_toggle_failed">The framework refused that change.</string>
@@ -311,8 +300,6 @@
 
     <string name="appearance_color">Colour</string>
     <string name="appearance_custom_color">Pick a colour</string>
-    <string name="modules_expand">Show the full description</string>
-    <string name="modules_collapse">Show less</string>
     <string name="action_optimize_summary">Recompiles the app so ART stops inlining the methods a module needs to hook</string>
     <string name="modules_scope_framework">Hooks the system framework</string>
     <string name="scope_origin_locked">Fixed by the module</string>
@@ -405,10 +392,7 @@
     <string name="report_root_refused">Root refused. Allow Vector in your root manager, then try again%1$s</string>
     <string name="home_custom_build">Custom build — ahead of master</string>
     <string name="language_title">Language</string>
-    <string name="language_system">System default</string>
-    <string name="language_system_summary">Follow the language your phone is set to</string>
 
-    <string name="language_help_short">Translate</string>
     <string name="language_help">Help translate Vector</string>
 
     <string name="update_title">Framework update</string>
@@ -427,6 +411,8 @@
     <string name="update_root_unknown">This framework build does not report which root implementation is installed.</string>
     <string name="update_root_multiple">Two root implementations were found. Vector will not guess which one owns the module.</string>
     <string name="update_failed_start">The installer could not be started.</string>
+    <string name="update_download_failed">Download failed: %1$s</string>
+    <string name="update_daemon_refused">The daemon refused the install: %1$s</string>
     <string name="update_failed_download">The update could not be downloaded.</string>
     <string name="update_failed_exit">The installer failed (exit %1$d).</string>
     <string name="scope_framework_shared">One process shared by every user, so this affects the whole device</string>

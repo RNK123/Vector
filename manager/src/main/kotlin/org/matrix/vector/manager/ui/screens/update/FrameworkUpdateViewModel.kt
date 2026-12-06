@@ -238,7 +238,13 @@ class FrameworkUpdateViewModel : ViewModel() {
      */
     fun acknowledge() = installer.acknowledge()
 
-    suspend fun reboot() {
-        daemon.reboot().onFailure { logE("update: reboot request failed", it) }
+    /**
+     * Asks the daemon to reboot on the application scope so navigating back or rotating while the
+     * binder call is in flight does not cancel it.
+     */
+    fun reboot() {
+        ServiceLocator.appScope.launch {
+            daemon.reboot().onFailure { logE("update: reboot request failed", it) }
+        }
     }
 }

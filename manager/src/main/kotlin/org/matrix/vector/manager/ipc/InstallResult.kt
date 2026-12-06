@@ -83,14 +83,42 @@ suspend fun Context.commitForResult(
                         PackageInstaller.STATUS_FAILURE,
                     )
                 if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-                    onPrompt()
-                    IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
-                        ?.let { confirm ->
-                            runCatching {
-                                    startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                }
-                                .onFailure { logE(promptFailure, it) }
+                    val confirm =
+                        IntentCompat.getParcelableExtra(
+                            intent,
+                            Intent.EXTRA_INTENT,
+                            Intent::class.java,
+                        )
+                    if (confirm == null) {
+                        logE("$promptFailure: missing confirmation intent")
+                        runCatching { unregisterReceiver(this) }
+                        if (continuation.isActive) {
+                            continuation.resumeWith(
+                                Result.success(
+                                    PackageInstaller.STATUS_FAILURE to
+                                        intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
+                                )
+                            )
                         }
+                        return
+                    }
+                    onPrompt()
+                    val started =
+                        runCatching {
+                                startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                            .onFailure { logE(promptFailure, it) }
+                    if (started.isFailure) {
+                        runCatching { unregisterReceiver(this) }
+                        if (continuation.isActive) {
+                            continuation.resumeWith(
+                                Result.success(
+                                    PackageInstaller.STATUS_FAILURE to
+                                        started.exceptionOrNull()?.message
+                                )
+                            )
+                        }
+                    }
                     return
                 }
                 runCatching { unregisterReceiver(this) }

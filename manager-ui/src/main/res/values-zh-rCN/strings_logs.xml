@@ -11,6 +11,9 @@
     <string name="logs_filter">按级别和标签筛选</string>
     <string name="logs_filter_levels">级别</string>
     <string name="logs_filter_tags">标签</string>
+    <string name="logs_filter_writers">应用</string>
+    <string name="logs_filter_none">没有可继续筛选的项</string>
+    <string name="logs_filter_clear_writer">清除应用筛选</string>
     <string name="logs_filter_clear">清除筛选</string>
     <string name="logs_filter_scanning">正在读取整个文件，以便筛选能覆盖屏幕之外的内容。</string>
 

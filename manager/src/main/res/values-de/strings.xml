@@ -6,12 +6,6 @@
     <string name="nav_logs">Protokolle</string>
 
     <string name="panels_done">Fertig</string>
-    <string name="panels_hide">%1$s ausblenden</string>
-    <string name="panels_show">%1$s einblenden</string>
-    <string name="panels_move_earlier">Nach vorne verschieben</string>
-    <string name="panels_move_later">Nach hinten verschieben</string>
-    <string name="panels_ball_open">Navigation öffnen</string>
-    <string name="panels_ball_close">Navigation schließen</string>
 
     <string name="status_active">Aktiv</string>
     <string name="status_degraded">Prüfen nötig</string>
@@ -106,11 +100,9 @@
     <string name="modules_restore_done">%1$d Module wiederhergestellt, %2$d übersprungen, die hier nicht installiert sind.</string>
     <string name="modules_restore_failed">Diese Sicherung konnte nicht gelesen werden.</string>
     <string name="modules_search_hint">Module durchsuchen</string>
-    <string name="modules_clear_search">Suche löschen</string>
     <string name="modules_filter">Filtern</string>
     <string name="modules_section_active">Laufend</string>
     <string name="modules_section_inactive">Nicht laufend</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Laufende zuerst</string>
     <string name="modules_sort_name">Nach Name</string>
     <string name="modules_sort_recent">Zuletzt aktualisiert</string>
@@ -171,6 +163,8 @@
     <string name="scope_pending">%1$d hinzuzufügen, %2$d zu entfernen</string>
     <string name="scope_apply">Anwenden</string>
     <string name="scope_discard">Verwerfen</string>
+    <string name="scope_discard_title">Änderungen verwerfen?</string>
+    <string name="scope_discard_body">Deine Bereichsänderungen wurden nicht angewendet. Wenn du jetzt gehst, werden sie verworfen.</string>
     <string name="scope_applied">Geltungsbereich angewendet.</string>
     <string name="scope_apply_failed">Das Framework hat den neuen Geltungsbereich abgelehnt.</string>
     <string name="scope_toggle_failed">Das Framework hat diese Änderung abgelehnt.</string>
@@ -199,8 +193,6 @@
 
     <string name="appearance_color">Farbe</string>
     <string name="appearance_custom_color">Farbe wählen</string>
-    <string name="modules_expand">Vollständige Beschreibung anzeigen</string>
-    <string name="modules_collapse">Weniger anzeigen</string>
     <string name="action_optimize_summary">Kompiliert die App neu, damit ART die Methoden nicht mehr wegoptimiert, die ein Modul hooken muss</string>
     <string name="modules_scope_framework">Hookt das System-Framework</string>
     <string name="scope_origin_locked">Vom Modul festgelegt</string>
@@ -259,10 +251,7 @@
     <string name="report_root_refused">Root verweigert. Erlaube Vector in deinem Root-Manager und versuche es erneut%1$s</string>
     <string name="home_custom_build">Eigener Build — neuer als master</string>
     <string name="language_title">Sprache</string>
-    <string name="language_system">Systemstandard</string>
-    <string name="language_system_summary">Der auf dem Telefon eingestellten Sprache folgen</string>
 
-    <string name="language_help_short">Übersetzen</string>
     <string name="language_help">Vector übersetzen helfen</string>
 
     <string name="update_title">Framework-Update</string>
@@ -280,6 +269,8 @@
     <string name="update_no_root">Keine Root-Implementierung gefunden — es lässt sich nichts flashen.</string>
     <string name="update_root_multiple">Zwei Root-Implementierungen gefunden. Vector rät nicht, welche das Modul verwaltet.</string>
     <string name="update_failed_start">Das Installationsprogramm ließ sich nicht starten.</string>
+    <string name="update_download_failed">Download fehlgeschlagen: %1$s</string>
+    <string name="update_daemon_refused">Der Daemon hat die Installation abgelehnt: %1$s</string>
     <string name="update_failed_download">Das Update konnte nicht geladen werden.</string>
     <string name="update_failed_exit">Das Installationsprogramm ist fehlgeschlagen (Exit %1$d).</string>
     <string name="scope_framework_shared">Ein Prozess, den sich alle Benutzer teilen — das betrifft das ganze Gerät</string>
@@ -381,11 +372,6 @@
     <string name="crash_when_value">%1$s auf %2$s</string>
     <string name="crash_open_trace">Stacktrace ansehen</string>
     <string name="crash_trace">Absturz</string>
-    <string name="crash_caused_by">Verursacht durch</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">%1$d weiterer Frame, wie oben</item>
-        <item quantity="other">%1$d weitere Frames, wie oben</item>
-    </plurals>
     <string name="crash_unreadable">Dieser Absturz ließ sich nicht lesen. Kopiere ihn und hänge ihn unverändert an den Bericht an.</string>
     <string name="force_launcher_icons">Apps daran hindern, ihr Launcher-Symbol zu verstecken</string>
     <string name="force_launcher_icons_summary">Seit Android 10 bekommt eine App, die ihr eigenes Launcher-Symbol versteckt, eines zurück, das ihre App-Info-Seite öffnet. Schalte das aus, damit sie versteckt bleiben kann — dein Launcher merkt das womöglich erst nach einem Neustart. Apps, die nie ein Launcher-Symbol hatten, darunter die meisten Module, sind nicht betroffen.</string>

@@ -60,6 +60,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected as semanticsSelected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -132,132 +135,130 @@ fun HomeAppearanceSheet(onDismiss: () -> Unit) {
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-LocalizedOverlay {
+        LocalizedOverlay {
+            Column(
+                // Scrollable, so the sheet is usable at the half-height stop rather than only when
+                // dragged to full — and so nested scroll can hand the drag to the sheet at the top
+                // of the content, which is what makes pulling it up feel like one gesture.
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)
+            ) {
+                SheetHeading(stringResource(R.string.appearance_theme), Icons.Rounded.Palette)
+                BrightnessSelector(
+                    selected = ThemeMode.from(themeMode),
+                    onSelect = { settings.setThemeMode(it.key) },
+                )
 
-        Column(
-            // Scrollable, so the sheet is usable at the half-height stop rather than only when
-            // dragged to full — and so nested scroll can hand the drag to the sheet at the top
-            // of the content, which is what makes pulling it up feel like one gesture.
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)
-        ) {
-            SheetHeading(stringResource(R.string.appearance_theme), Icons.Rounded.Palette)
-            BrightnessSelector(
-                selected = ThemeMode.from(themeMode),
-                onSelect = { settings.setThemeMode(it.key) },
-            )
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                SheetHeading(stringResource(R.string.appearance_color), Icons.Rounded.Colorize)
+                ColorSection(
+                    dynamicColor = dynamicColor,
+                    seed = seed,
+                    dark = resolvedDark,
+                    onDynamic = settings::setDynamicColor,
+                    onSeed = settings::setSeedColor,
+                )
+                ToggleRow(
+                    title = stringResource(R.string.appearance_amoled),
+                    icon = Icons.Rounded.DarkMode,
+                    subtitle = stringResource(R.string.appearance_amoled_summary),
+                    checked = amoled,
+                    onCheckedChange = settings::setAmoledBlack,
+                )
 
-            SheetHeading(stringResource(R.string.appearance_color), Icons.Rounded.Colorize)
-            ColorSection(
-                dynamicColor = dynamicColor,
-                seed = seed,
-                dark = resolvedDark,
-                onDynamic = settings::setDynamicColor,
-                onSeed = settings::setSeedColor,
-            )
-            ToggleRow(
-                title = stringResource(R.string.appearance_amoled),
-                icon = Icons.Rounded.DarkMode,
-                subtitle = stringResource(R.string.appearance_amoled_summary),
-                checked = amoled,
-                onCheckedChange = settings::setAmoledBlack,
-            )
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-            SheetHeading(stringResource(R.string.settings_ambience), Icons.Rounded.Waves)
-            ChoiceRow {
-                AmbienceKind.entries.forEach { kind ->
-                    FilterChip(
-                        selected = AmbienceKind.from(ambience) == kind,
-                        onClick = { settings.setHeaderAmbience(kind.key) },
-                        label = { Text(stringResource(kind.labelRes())) },
-                    )
+                SheetHeading(stringResource(R.string.settings_ambience), Icons.Rounded.Waves)
+                ChoiceRow {
+                    AmbienceKind.entries.forEach { kind ->
+                        FilterChip(
+                            selected = AmbienceKind.from(ambience) == kind,
+                            onClick = { settings.setHeaderAmbience(kind.key) },
+                            label = { Text(stringResource(kind.labelRes())) },
+                        )
+                    }
                 }
-            }
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
-            SheetHeading(stringResource(R.string.settings_activity), Icons.Rounded.History)
-            ChoiceRow {
-                // Zero is "as far back as there is", last because it is the widest.
-                listOf(1, 3, 6, 12, 0).forEach { months ->
-                    FilterChip(
-                        selected = windowMonths == months,
-                        onClick = { settings.setActivityWindowMonths(months) },
-                        label = {
-                            Text(
-                                if (months == 0) {
-                                    stringResource(R.string.settings_window_all)
-                                } else {
-                                    pluralStringResource(
-                                        R.plurals.settings_window_months,
-                                        months,
-                                        months,
-                                    )
-                                }
-                            )
-                        },
-                    )
+                SheetHeading(stringResource(R.string.settings_activity), Icons.Rounded.History)
+                ChoiceRow {
+                    // Zero is "as far back as there is", last because it is the widest.
+                    listOf(1, 3, 6, 12, 0).forEach { months ->
+                        FilterChip(
+                            selected = windowMonths == months,
+                            onClick = { settings.setActivityWindowMonths(months) },
+                            label = {
+                                Text(
+                                    if (months == 0) {
+                                        stringResource(R.string.settings_window_all)
+                                    } else {
+                                        pluralStringResource(
+                                            R.plurals.settings_window_months,
+                                            months,
+                                            months,
+                                        )
+                                    }
+                                )
+                            },
+                        )
+                    }
                 }
-            }
-            ChoiceRow {
-                ContributorOrder.entries.forEach { option ->
-                    FilterChip(
-                        selected = ContributorOrder.from(contributorOrder) == option,
-                        onClick = { settings.setContributorOrder(option.key) },
-                        label = { Text(stringResource(option.labelRes)) },
-                    )
+                ChoiceRow {
+                    ContributorOrder.entries.forEach { option ->
+                        FilterChip(
+                            selected = ContributorOrder.from(contributorOrder) == option,
+                            onClick = { settings.setContributorOrder(option.key) },
+                            label = { Text(stringResource(option.labelRes)) },
+                        )
+                    }
                 }
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                SheetHeading(stringResource(R.string.settings_navigation), Icons.Rounded.Dashboard)
+                ToggleRow(
+                    title = stringResource(R.string.settings_floating_nav),
+                    icon = Icons.Rounded.BubbleChart,
+                    subtitle = stringResource(R.string.settings_floating_nav_summary),
+                    checked = floating,
+                    onCheckedChange = settings::setFloatingNav,
+                )
+                SheetAction(
+                    title = stringResource(UiR.string.settings_rearrange_panels),
+                    icon = Icons.Rounded.Reorder,
+                    onClick = {
+                        // Edit mode and the dismissal in the one click, and deliberately without
+                        // animating the sheet out first: hiding it through its own sheetState would
+                        // leave this dialog's window, scrim and all, over the container for the
+                        // length of the animation, and the first thing anyone does in edit mode is
+                        // drag an item. Dropping the sheet out of composition takes its window with
+                        // it in the same frame the container enters edit mode, so the first touch
+                        // that lands lands on a panel.
+                        navigator.editingPanels = true
+                        onDismiss()
+                    },
+                    subtitle = stringResource(UiR.string.settings_rearrange_panels_summary),
+                )
+
+                HorizontalDivider(Modifier.padding(vertical = 8.dp))
+
+                // Here rather than under the Store's filters, where it used to sit. It was never a
+                // filter on that list: VectorDns applies it to the one OkHttp client, so it governs
+                // the activity feed and the framework update check as much as the module mirrors —
+                // and a reader whose network breaks GitHub has no reason to look for it under Store.
+                // The section itself is shared with LSPatch, which resolves the same way.
+                DohSettingSection(settings, ServiceLocator.dns.status, ServiceLocator.dns::retry)
+
+                ToggleRow(
+                    title = stringResource(R.string.settings_open_externally),
+                    icon = Icons.Rounded.OpenInBrowser,
+                    subtitle = stringResource(R.string.settings_open_externally_summary),
+                    checked = openExternally,
+                    onCheckedChange = settings::setOpenLinksExternally,
+                )
             }
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-            SheetHeading(stringResource(R.string.settings_navigation), Icons.Rounded.Dashboard)
-            ToggleRow(
-                title = stringResource(R.string.settings_floating_nav),
-                icon = Icons.Rounded.BubbleChart,
-                subtitle = stringResource(R.string.settings_floating_nav_summary),
-                checked = floating,
-                onCheckedChange = settings::setFloatingNav,
-            )
-            SheetAction(
-                title = stringResource(UiR.string.settings_rearrange_panels),
-                icon = Icons.Rounded.Reorder,
-                onClick = {
-                    // Edit mode and the dismissal in the one click, and deliberately without
-                    // animating the sheet out first: hiding it through its own sheetState would
-                    // leave this dialog's window, scrim and all, over the container for the length
-                    // of the animation, and the first thing anyone does in edit mode is drag an
-                    // item. Dropping the sheet out of composition takes its window with it in the
-                    // same frame the container enters edit mode, so the first touch that lands
-                    // lands on a panel.
-                    navigator.editingPanels = true
-                    onDismiss()
-                },
-                subtitle = stringResource(UiR.string.settings_rearrange_panels_summary),
-            )
-
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-
-            // Here rather than under the Store's filters, where it used to sit. It was never a
-            // filter on that list: VectorDns applies it to the one OkHttp client, so it governs
-            // the activity feed and the framework update check as much as the module mirrors —
-            // and a reader whose network breaks GitHub has no reason to look for it under Store.
-            // The section itself is shared with LSPatch, which resolves the same way.
-            DohSettingSection(settings, ServiceLocator.dns.status, ServiceLocator.dns::retry)
-
-            ToggleRow(
-                title = stringResource(R.string.settings_open_externally),
-                icon = Icons.Rounded.OpenInBrowser,
-                subtitle = stringResource(R.string.settings_open_externally_summary),
-                checked = openExternally,
-                onCheckedChange = settings::setOpenLinksExternally,
-            )
-
         }
     }
-}
 }
 
 /**
@@ -326,6 +327,7 @@ private fun ColorSection(
         if (supportsDynamic) {
             SourceSwatch(
                 selected = dynamicColor,
+                contentDescription = stringResource(R.string.appearance_dynamic_color),
                 onClick = {
                     onDynamic(true)
                     wheelOpen = false
@@ -335,7 +337,7 @@ private fun ColorSection(
                 // the system resolves it — so it shows what it means instead.
                 Icon(
                     Icons.Rounded.AutoAwesome,
-                    contentDescription = stringResource(R.string.appearance_dynamic_color),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp),
                 )
@@ -358,19 +360,18 @@ private fun ColorSection(
         SourceSwatch(
             selected = custom,
             fill = if (custom) MaterialTheme.colorScheme.primary else null,
+            contentDescription = stringResource(R.string.appearance_custom_color),
             onClick = {
                 onDynamic(false)
                 wheelOpen = !wheelOpen
             },
         ) {
-            if (!custom) {
-                Icon(
-                    Icons.Rounded.Colorize,
-                    contentDescription = stringResource(R.string.appearance_custom_color),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            Icon(
+                Icons.Rounded.Colorize,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 
@@ -409,6 +410,7 @@ private fun SourceSwatch(
     selected: Boolean,
     onClick: () -> Unit,
     fill: Color? = null,
+    contentDescription: String? = null,
     content: @Composable () -> Unit,
 ) {
     val ring by
@@ -423,10 +425,13 @@ private fun SourceSwatch(
                 .padding(4.dp)
                 .clip(CircleShape)
                 .background(fill ?: MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(onClick = onClick),
+                .clickable(onClick = onClick)
+                .semantics {
+                    if (contentDescription != null) this.contentDescription = contentDescription
+                    this.semanticsSelected = selected
+                },
         contentAlignment = Alignment.Center,
     ) {
-        content()
         if (selected) {
             Icon(
                 Icons.Rounded.Check,
@@ -436,6 +441,8 @@ private fun SourceSwatch(
                     else MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(20.dp),
             )
+        } else {
+            content()
         }
     }
 }
@@ -467,7 +474,8 @@ private fun TonalPreview(dynamicColor: Boolean, seed: Int, dark: Boolean) {
             )
         } else {
             remember(seed, dark) {
-                val ramp = SeedScheme.Ramp(with(SeedScheme) { Color(seed).toWheel().second }, 48f)
+                val (chroma, hue) = with(SeedScheme) { Color(seed).toWheel() }
+                val ramp = SeedScheme.Ramp(hue, chroma.coerceAtLeast(48f))
                 SeedScheme.PREVIEW_TONES.map { ramp[it] }
             }
         }

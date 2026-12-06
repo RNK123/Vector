@@ -30,7 +30,7 @@
     <string name="store_no_match">Aucun module ne correspond à cette recherche.</string>
     <string name="store_empty">Le catalogue n\'a renvoyé aucun module.</string>
 
-    <string name="store_tab_readme">Readme</string>
+    <string name="store_tab_readme">Présentation</string>
     <string name="store_tab_releases">Versions</string>
     <string name="store_tab_information">Informations</string>
 
@@ -62,7 +62,7 @@
     <string name="store_cancel">Annuler</string>
 
     <string name="store_info_summary">Résumé</string>
-    <string name="store_info_scope">Hooks</string>
+    <string name="store_info_scope">Cibles</string>
     <string name="store_info_scope_undeclared">Non déclaré. Ce module ne dit pas quelles applications il hooke.</string>
     <string name="store_info_homepage">Page d\'accueil</string>
     <string name="store_info_source">Code source</string>

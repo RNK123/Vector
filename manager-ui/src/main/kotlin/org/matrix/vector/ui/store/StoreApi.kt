@@ -5,11 +5,12 @@ import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.google.gson.stream.JsonReader
+import java.io.Reader
 import java.net.HttpURLConnection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.coroutineScope
 import okhttp3.CacheControl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -82,7 +83,7 @@ internal class StoreApi(
      *
      * [onBase] receives the mirror's list as soon as it is read, before the site has corrected it.
      */
-    fun catalog(
+    suspend fun catalog(
         cacheControl: CacheControl,
         everyPage: Boolean,
         onBase: (StoreCatalog) -> Unit = {},
@@ -147,15 +148,19 @@ internal class StoreApi(
     fun details(packageName: String, cacheControl: CacheControl): OnlineModule? =
         sequenceOf(site, mirror).firstNotNullOfOrNull { host ->
             fetch("${host}module/$packageName.json", cacheControl) { response ->
-                val root = JsonParser.parseReader(response.body.charStream()).asJsonObject
-                bind(root)?.takeIf { it.name == packageName }
+                val root = JsonParser.parseReader(response.body.charStream())
+                if (root.isJsonObject) {
+                    bind(root.asJsonObject)?.takeIf { it.name == packageName }
+                } else {
+                    null
+                }
             }
         }
 
     private fun fetchSnapshot(cacheControl: CacheControl): StoreCatalog? {
         val url = mirror + "modules.json"
         return fetch(url, cacheControl) { response ->
-            val parsed = usable(parseSnapshot(response))
+            val parsed = usable(parseSnapshot(response.body.charStream()))
             if (parsed.isEmpty()) return@fetch null
             logI("store: ${parsed.size} modules from $url")
             // `fromCache` is not `networkResponse == null`: a hit inside the freshness window
@@ -180,22 +185,29 @@ internal class StoreApi(
      * the whole index is a wait under a spinner, and at once, down the one HTTP/2 connection, it is
      * about the cost of one.
      */
-    private fun fetchPages(numbers: IntRange, cacheControl: CacheControl): List<Page?> =
+    private suspend fun fetchPages(numbers: IntRange, cacheControl: CacheControl): List<Page?> =
         if (numbers.first == numbers.last) {
             listOf(fetchPage(numbers.first, cacheControl))
         } else {
-            runBlocking(Dispatchers.IO) {
-                numbers.map { async { fetchPage(it, cacheControl) } }.awaitAll()
+            coroutineScope {
+                numbers.map { async(Dispatchers.IO) { fetchPage(it, cacheControl) } }.awaitAll()
             }
         }
 
     private fun fetchPage(number: Int, cacheControl: CacheControl): Page? =
         fetch("${site}module-list/$number.json", cacheControl) { response ->
-            val root = JsonParser.parseReader(response.body.charStream()).asJsonObject
-            val modules = root.getAsJsonArray("modules").mapNotNull { bind(it.asJsonObject) }
+            val root = JsonParser.parseReader(response.body.charStream())
+            if (!root.isJsonObject) return@fetch null
+            val obj = root.asJsonObject
+            val modulesArray = obj.get("modules")?.takeIf { it.isJsonArray }?.asJsonArray
+                ?: return@fetch null
+            val modules =
+                modulesArray.mapNotNull { entry ->
+                    if (entry.isJsonObject) bind(entry.asJsonObject) else null
+                }
             // The walk counts for itself and only asks the page where the end is, so a page that
             // misstates its own number cannot send it round again.
-            Page(modules, root.get("pageCount").asInt, response.receivedResponseAtMillis)
+            Page(modules, obj.get("pageCount").asInt, response.receivedResponseAtMillis)
         }
 
     /**
@@ -237,18 +249,19 @@ internal class StoreApi(
      * Streamed off the response rather than through a `String`, which also keeps a body of this
      * size from being materialised twice.
      */
-    private fun parseSnapshot(response: Response): List<OnlineModule> {
+    internal fun parseSnapshot(reader: Reader): List<OnlineModule> {
         val modules = ArrayList<OnlineModule>(1536)
         var rejected = 0
-        JsonReader(response.body.charStream()).use { reader ->
-            reader.beginArray()
-            while (reader.hasNext()) {
+        JsonReader(reader).use { jsonReader ->
+            jsonReader.beginArray()
+            while (jsonReader.hasNext()) {
                 // Parsing to a JsonElement first cannot fail on well-formed JSON, so a binding
                 // failure below leaves the reader cleanly positioned on the next entry.
-                val module = bind(JsonParser.parseReader(reader).asJsonObject)
+                val element = JsonParser.parseReader(jsonReader)
+                val module = if (element.isJsonObject) bind(element.asJsonObject) else null
                 if (module != null) modules.add(module) else rejected++
             }
-            reader.endArray()
+            jsonReader.endArray()
         }
         if (rejected > 0) logW("store: skipped $rejected unreadable entries")
         return modules

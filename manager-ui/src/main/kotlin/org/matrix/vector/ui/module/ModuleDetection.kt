@@ -50,7 +50,7 @@ data class ModuleManifest(
 
 object ModuleDetection {
 
-    private const val TAG = "ModuleDetection"
+    private const val TAG = "VectorModuleDetection"
 
     private const val MODERN_ENTRY = "META-INF/xposed/java_init.list"
     private const val SCOPE_ENTRY = "META-INF/xposed/scope.list"

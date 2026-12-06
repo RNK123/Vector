@@ -6,6 +6,8 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import org.matrix.vector.ui.net.NetworkSettings
 import org.matrix.vector.ui.store.RepoVersion
 import org.matrix.vector.ui.store.StoreInstall
@@ -194,12 +196,13 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
 
     override fun setUpdatesMuted(packageName: String, muted: Boolean) {
         val next =
-            if (muted) _mutedUpdates.value + packageName else _mutedUpdates.value - packageName
+            _mutedUpdates.updateAndGet { current ->
+                if (muted) current + packageName else current - packageName
+            }
         // A set of our own on the way in, and `toSet()` on the way out above: `getStringSet` hands
         // back the instance the preferences hold, which the platform documents as not ours to
         // modify.
         prefs.edit().putStringSet("muted_updates", HashSet(next)).apply()
-        _mutedUpdates.value = next
     }
 
     /**
@@ -224,10 +227,9 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
 
     /** Records what the Store installed for [packageName], replacing any earlier note of it. */
     fun noteStoreInstall(packageName: String, install: StoreInstall) {
-        val next = _storeInstalls.value + (packageName to install)
+        val next = _storeInstalls.updateAndGet { current -> current + (packageName to install) }
         val rows = next.mapTo(HashSet()) { (name, noted) -> encode(name, noted) }
         prefs.edit().putStringSet("store_installs", rows).apply()
-        _storeInstalls.value = next
     }
 
     private fun encode(packageName: String, install: StoreInstall): String =
@@ -535,7 +537,7 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
 
     fun setActionOrder(kind: String, ids: List<String>) {
         prefs.edit().putString("action_order_$kind", ids.joinToString(",")).apply()
-        _actionOrderRevision.value++
+        _actionOrderRevision.update { it + 1 }
     }
 
     private companion object {

@@ -6,12 +6,6 @@
     <string name="nav_logs">Journaux</string>
 
     <string name="panels_done">Terminé</string>
-    <string name="panels_hide">Masquer %1$s</string>
-    <string name="panels_show">Afficher %1$s</string>
-    <string name="panels_move_earlier">Déplacer avant</string>
-    <string name="panels_move_later">Déplacer après</string>
-    <string name="panels_ball_open">Ouvrir la navigation</string>
-    <string name="panels_ball_close">Fermer la navigation</string>
 
     <string name="status_active">Actif</string>
     <string name="status_degraded">À vérifier</string>
@@ -106,11 +100,9 @@
     <string name="modules_restore_done">%1$d modules restaurés, %2$d ignorés car non installés ici.</string>
     <string name="modules_restore_failed">Impossible de lire cette sauvegarde.</string>
     <string name="modules_search_hint">Rechercher un module</string>
-    <string name="modules_clear_search">Effacer la recherche</string>
     <string name="modules_filter">Filtrer</string>
     <string name="modules_section_active">En cours</string>
     <string name="modules_section_inactive">À l\'arrêt</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">En cours d\'abord</string>
     <string name="modules_sort_name">Par nom</string>
     <string name="modules_sort_recent">Récemment mis à jour</string>
@@ -163,7 +155,7 @@
     <string name="scope_sort_reverse">Ordre inverse</string>
     <string name="scope_sort_relevance">Sélectionnées d\'abord</string>
     <string name="scope_sort_name">Par nom</string>
-    <string name="scope_search_hint">Rechercher une appli</string>
+    <string name="scope_search_hint">Rechercher…</string>
     <string name="scope_system_apps">Applications système</string>
     <string name="scope_games">Jeux</string>
     <string name="scope_recommended">Demandée par ce module</string>
@@ -171,6 +163,8 @@
     <string name="scope_pending">%1$d à ajouter, %2$d à retirer</string>
     <string name="scope_apply">Appliquer</string>
     <string name="scope_discard">Abandonner</string>
+    <string name="scope_discard_title">Abandonner les modifications ?</string>
+    <string name="scope_discard_body">Vos modifications de portée n\'ont pas été appliquées. Quitter maintenant les abandonnera.</string>
     <string name="scope_applied">Portée appliquée.</string>
     <string name="scope_apply_failed">Le framework a refusé la nouvelle portée.</string>
     <string name="scope_toggle_failed">Le framework a refusé cette modification.</string>
@@ -199,8 +193,6 @@
 
     <string name="appearance_color">Couleur</string>
     <string name="appearance_custom_color">Choisir une couleur</string>
-    <string name="modules_expand">Afficher la description complète</string>
-    <string name="modules_collapse">Afficher moins</string>
     <string name="action_optimize_summary">Recompile l\'application pour qu\'ART cesse d\'inliner les méthodes qu\'un module doit hooker</string>
     <string name="modules_scope_framework">Hooke le framework système</string>
     <string name="scope_origin_locked">Fixé par le module</string>
@@ -259,10 +251,7 @@
     <string name="report_root_refused">Root refusé. Autorisez Vector dans votre gestionnaire root, puis réessayez%1$s</string>
     <string name="home_custom_build">Build personnalisé — en avance sur master</string>
     <string name="language_title">Langue</string>
-    <string name="language_system">Langue du système</string>
-    <string name="language_system_summary">Suivre la langue configurée sur le téléphone</string>
 
-    <string name="language_help_short">Traduire</string>
     <string name="language_help">Aider à traduire Vector</string>
 
     <string name="update_title">Mise à jour du framework</string>
@@ -280,6 +269,8 @@
     <string name="update_no_root">Aucune implémentation root trouvée : rien ne peut être flashé.</string>
     <string name="update_root_multiple">Deux implémentations root trouvées. Vector ne devinera pas laquelle gère le module.</string>
     <string name="update_failed_start">Impossible de lancer l\'installateur.</string>
+    <string name="update_download_failed">Échec du téléchargement : %1$s</string>
+    <string name="update_daemon_refused">Le démon a refusé l\'installation : %1$s</string>
     <string name="update_failed_download">Impossible de télécharger la mise à jour.</string>
     <string name="update_failed_exit">L\'installateur a échoué (code %1$d).</string>
     <string name="scope_framework_shared">Un seul processus partagé par tous les utilisateurs : cela concerne tout l\'appareil</string>
@@ -381,11 +372,6 @@
     <string name="crash_when_value">%1$s sur %2$s</string>
     <string name="crash_open_trace">Voir la trace</string>
     <string name="crash_trace">Plantage</string>
-    <string name="crash_caused_by">Causé par</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">%1$d trame de plus, identique à ci-dessus</item>
-        <item quantity="other">%1$d trames de plus, identiques à ci-dessus</item>
-    </plurals>
     <string name="crash_unreadable">Ce plantage n\'a pas pu être lu. Copiez-le et joignez-le tel quel au rapport.</string>
     <string name="force_launcher_icons">Empêcher les applications de masquer leur icône de lancement</string>
     <string name="force_launcher_icons_summary">Depuis Android 10, une application qui masque sa propre icône de lancement en récupère une, qui ouvre sa page d\'infos sur l\'application. Désactivez cette option pour la laisser masquée — votre lanceur ne s\'en apercevra peut-être qu\'après son redémarrage. Les applications qui n\'ont jamais eu d\'icône de lancement, dont la plupart des modules, ne sont pas concernées.</string>

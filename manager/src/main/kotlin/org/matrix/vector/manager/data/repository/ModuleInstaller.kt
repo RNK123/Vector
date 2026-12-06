@@ -10,6 +10,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -45,6 +47,9 @@ class ModuleInstaller(private val context: Context, private val client: OkHttpCl
     private val _state = MutableStateFlow<InstallStep>(InstallStep.Idle)
     val state: StateFlow<InstallStep> = _state.asStateFlow()
 
+    /** Serialises installs so concurrent triggers cannot overwrite each other's state or session. */
+    private val installing = Mutex()
+
     /** Clears a finished result so the button returns to its resting state. */
     fun acknowledge() {
         _state.value = InstallStep.Idle
@@ -63,60 +68,62 @@ class ModuleInstaller(private val context: Context, private val client: OkHttpCl
      * daemon.
      */
     suspend fun install(packageName: String, asset: ReleaseAsset): Boolean =
-        withContext(Dispatchers.IO) {
-            val url = asset.downloadUrl
-            if (url == null || !asset.isApk) {
-                _state.value = InstallStep.Failed(packageName, null)
-                return@withContext false
-            }
+        installing.withLock {
+            withContext(Dispatchers.IO) {
+                val url = asset.downloadUrl
+                if (url == null || !asset.isApk) {
+                    _state.value = InstallStep.Failed(packageName, null)
+                    return@withContext false
+                }
 
-            val packageInstaller = context.packageManager.packageInstaller
-            var sessionId = -1
-            var succeeded = false
-            try {
-                _state.value = InstallStep.Downloading(packageName, 0, asset.size)
+                val packageInstaller = context.packageManager.packageInstaller
+                var sessionId = -1
+                var succeeded = false
+                try {
+                    _state.value = InstallStep.Downloading(packageName, 0, asset.size)
 
-                val params =
-                    PackageInstaller.SessionParams(
-                            PackageInstaller.SessionParams.MODE_FULL_INSTALL
-                        )
-                        .apply {
-                            setAppPackageName(packageName)
-                            if (asset.size > 0) setSize(asset.size)
-                            requestReplaceExisting()
+                    val params =
+                        PackageInstaller.SessionParams(
+                                PackageInstaller.SessionParams.MODE_FULL_INSTALL
+                            )
+                            .apply {
+                                setAppPackageName(packageName)
+                                if (asset.size > 0) setSize(asset.size)
+                                requestReplaceExisting()
+                            }
+                    sessionId = packageInstaller.createSession(params)
+
+                    packageInstaller.openSession(sessionId).use { session ->
+                        stream(session, packageName, url, asset.size)
+                        _state.value = InstallStep.Installing(packageName)
+                        val result = commit(session, sessionId, packageName)
+                        succeeded = result.first == PackageInstaller.STATUS_SUCCESS
+                        if (!succeeded) {
+                            logW(
+                                "store: install of $packageName failed, status ${result.first}: " +
+                                    "${result.second}"
+                            )
                         }
-                sessionId = packageInstaller.createSession(params)
-
-                packageInstaller.openSession(sessionId).use { session ->
-                    stream(session, packageName, url, asset.size)
-                    _state.value = InstallStep.Installing(packageName)
-                    val result = commit(session, sessionId, packageName)
-                    succeeded = result.first == PackageInstaller.STATUS_SUCCESS
-                    if (!succeeded) {
-                        logW(
-                            "store: install of $packageName failed, status ${result.first}: " +
-                                "${result.second}"
-                        )
+                        _state.value =
+                            if (succeeded) InstallStep.Done(packageName)
+                            else InstallStep.Failed(packageName, result.second)
                     }
-                    _state.value =
-                        if (succeeded) InstallStep.Done(packageName)
-                        else InstallStep.Failed(packageName, result.second)
+                } catch (e: Exception) {
+                    // The check in stream() cancels by throwing, and a cancelled transfer is not a
+                    // failed install: reporting it as one would put an error on a screen the reader
+                    // has already left, and would race the acknowledge() that cancelled it.
+                    if (e is CancellationException) throw e
+                    logW("store: install of $packageName failed", e)
+                    _state.value = InstallStep.Failed(packageName, e.message)
+                } finally {
+                    // Without this, a cancelled download leaves a staged session behind — and staged
+                    // sessions accumulate, each holding the bytes written so far.
+                    if (!succeeded && sessionId != -1) {
+                        runCatching { packageInstaller.abandonSession(sessionId) }
+                    }
                 }
-            } catch (e: Exception) {
-                // The check in stream() cancels by throwing, and a cancelled transfer is not a
-                // failed install: reporting it as one would put an error on a screen the reader
-                // has already left, and would race the acknowledge() that cancelled it.
-                if (e is CancellationException) throw e
-                logW("store: install of $packageName failed", e)
-                _state.value = InstallStep.Failed(packageName, e.message)
-            } finally {
-                // Without this, a cancelled download leaves a staged session behind — and staged
-                // sessions accumulate, each holding the bytes written so far.
-                if (!succeeded && sessionId != -1) {
-                    runCatching { packageInstaller.abandonSession(sessionId) }
-                }
+                succeeded
             }
-            succeeded
         }
 
     private suspend fun stream(
@@ -150,7 +157,11 @@ class ModuleInstaller(private val context: Context, private val client: OkHttpCl
                         if (written - reported >= PROGRESS_STEP_BYTES || read < buffer.size) {
                             reported = written
                             _state.value = InstallStep.Downloading(packageName, written, total)
-                            if (total > 0) session.setStagingProgress(written.toFloat() / total)
+                            if (total > 0) {
+                                session.setStagingProgress(
+                                    (written.toFloat() / total).coerceIn(0f, 1f)
+                                )
+                            }
                         }
                     }
                     out.flush()

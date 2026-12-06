@@ -6,12 +6,6 @@
     <string name="nav_logs">Log</string>
 
     <string name="panels_done">Fatto</string>
-    <string name="panels_hide">Nascondi %1$s</string>
-    <string name="panels_show">Mostra %1$s</string>
-    <string name="panels_move_earlier">Sposta prima</string>
-    <string name="panels_move_later">Sposta dopo</string>
-    <string name="panels_ball_open">Apri la navigazione</string>
-    <string name="panels_ball_close">Chiudi la navigazione</string>
 
     <string name="status_active">Attivo</string>
     <string name="status_degraded">Da verificare</string>
@@ -106,11 +100,9 @@
     <string name="modules_restore_done">Ripristinati %1$d moduli, saltati %2$d non installati qui.</string>
     <string name="modules_restore_failed">Impossibile leggere quella copia.</string>
     <string name="modules_search_hint">Cerca moduli</string>
-    <string name="modules_clear_search">Cancella la ricerca</string>
     <string name="modules_filter">Filtra</string>
     <string name="modules_section_active">In esecuzione</string>
     <string name="modules_section_inactive">Fermi</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Prima quelli in esecuzione</string>
     <string name="modules_sort_name">Per nome</string>
     <string name="modules_sort_recent">Aggiornati di recente</string>
@@ -171,6 +163,8 @@
     <string name="scope_pending">%1$d da aggiungere, %2$d da togliere</string>
     <string name="scope_apply">Applica</string>
     <string name="scope_discard">Scarta</string>
+    <string name="scope_discard_title">Scartare le modifiche?</string>
+    <string name="scope_discard_body">Le modifiche all\'ambito non sono state applicate. Uscire ora le scarterà.</string>
     <string name="scope_applied">Ambito applicato.</string>
     <string name="scope_apply_failed">Il framework ha rifiutato il nuovo ambito.</string>
     <string name="scope_toggle_failed">Il framework ha rifiutato questa modifica.</string>
@@ -199,8 +193,6 @@
 
     <string name="appearance_color">Colore</string>
     <string name="appearance_custom_color">Scegli un colore</string>
-    <string name="modules_expand">Mostra la descrizione completa</string>
-    <string name="modules_collapse">Mostra meno</string>
     <string name="action_optimize_summary">Ricompila l\'app perché ART smetta di fare inlining dei metodi che un modulo deve agganciare</string>
     <string name="modules_scope_framework">Aggancia il framework di sistema</string>
     <string name="scope_origin_locked">Fissata dal modulo</string>
@@ -259,10 +251,7 @@
     <string name="report_root_refused">Root negato. Autorizza Vector nel tuo gestore root, poi riprova%1$s</string>
     <string name="home_custom_build">Build personalizzata — avanti rispetto a master</string>
     <string name="language_title">Lingua</string>
-    <string name="language_system">Predefinita di sistema</string>
-    <string name="language_system_summary">Segui la lingua impostata sul telefono</string>
 
-    <string name="language_help_short">Traduci</string>
     <string name="language_help">Aiuta a tradurre Vector</string>
 
     <string name="update_title">Aggiornamento del framework</string>
@@ -280,6 +269,8 @@
     <string name="update_no_root">Non è stata trovata nessuna implementazione di root, quindi non c\'è niente su cui installare.</string>
     <string name="update_root_multiple">Sono state trovate due implementazioni di root. Vector non tira a indovinare quale gestisca il modulo.</string>
     <string name="update_failed_start">Non è stato possibile avviare il programma di installazione.</string>
+    <string name="update_download_failed">Download non riuscito: %1$s</string>
+    <string name="update_daemon_refused">Il demone ha rifiutato l\'installazione: %1$s</string>
     <string name="update_failed_download">Non è stato possibile scaricare l\'aggiornamento.</string>
     <string name="update_failed_exit">Il programma di installazione è fallito (codice %1$d).</string>
     <string name="scope_framework_shared">Un solo processo condiviso da tutti gli utenti: riguarda l\'intero dispositivo</string>
@@ -381,11 +372,6 @@
     <string name="crash_when_value">%1$s su %2$s</string>
     <string name="crash_open_trace">Vedi la traccia</string>
     <string name="crash_trace">Arresto</string>
-    <string name="crash_caused_by">Causato da</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">%1$d frame in più, uguale a sopra</item>
-        <item quantity="other">%1$d frame in più, uguali a sopra</item>
-    </plurals>
     <string name="crash_unreadable">Non è stato possibile leggere questo arresto. Copialo e allegalo al report così com\'è.</string>
     <string name="force_launcher_icons">Impedisci alle app di nascondere la loro icona nel launcher</string>
     <string name="force_launcher_icons_summary">Da Android 10, un\'app che nasconde la propria icona nel launcher ne riceve una che apre la sua pagina Info app. Disattiva questa opzione per lasciarla nascosta — il tuo launcher potrebbe non accorgersene finché non si riavvia. Le app che non hanno mai avuto un\'icona nel launcher, inclusa la maggior parte dei moduli, non sono interessate.</string>

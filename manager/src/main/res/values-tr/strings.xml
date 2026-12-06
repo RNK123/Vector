@@ -6,12 +6,6 @@
     <string name="nav_logs">Günlükler</string>
 
     <string name="panels_done">Bitti</string>
-    <string name="panels_hide">%1$s öğesini gizle</string>
-    <string name="panels_show">%1$s öğesini göster</string>
-    <string name="panels_move_earlier">Öne taşı</string>
-    <string name="panels_move_later">Arkaya taşı</string>
-    <string name="panels_ball_open">Gezinmeyi aç</string>
-    <string name="panels_ball_close">Gezinmeyi kapat</string>
 
     <string name="status_active">Etkin</string>
     <string name="status_degraded">Sorun var</string>
@@ -106,11 +100,9 @@
     <string name="modules_restore_done">%1$d modül geri yüklendi, burada kurulu olmayan %2$d tanesi atlandı.</string>
     <string name="modules_restore_failed">Bu yedek okunamadı.</string>
     <string name="modules_search_hint">Modül ara</string>
-    <string name="modules_clear_search">Aramayı temizle</string>
     <string name="modules_filter">Süz</string>
     <string name="modules_section_active">Çalışıyor</string>
     <string name="modules_section_inactive">Çalışmıyor</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Önce çalışanlar</string>
     <string name="modules_sort_name">Ada göre</string>
     <string name="modules_sort_recent">Yakında güncellenenler</string>
@@ -171,6 +163,8 @@
     <string name="scope_pending">%1$d eklenecek, %2$d çıkarılacak</string>
     <string name="scope_apply">Uygula</string>
     <string name="scope_discard">Vazgeç</string>
+    <string name="scope_discard_title">Değişiklikler silinsin mi?</string>
+    <string name="scope_discard_body">Kapsam değişiklikleriniz uygulanmadı. Şimdi çıkarsanız silinecekler.</string>
     <string name="scope_applied">Kapsam uygulandı.</string>
     <string name="scope_apply_failed">Çatı yeni kapsamı reddetti.</string>
     <string name="scope_toggle_failed">Çatı bu değişikliği reddetti.</string>
@@ -199,8 +193,6 @@
 
     <string name="appearance_color">Renk</string>
     <string name="appearance_custom_color">Bir renk seç</string>
-    <string name="modules_expand">Açıklamanın tamamını göster</string>
-    <string name="modules_collapse">Daha az göster</string>
     <string name="action_optimize_summary">Uygulamayı yeniden derler, böylece ART bir modülün hook takması gereken yöntemleri satır içine almaz</string>
     <string name="modules_scope_framework">Sistem çatısına hook takar</string>
     <string name="scope_origin_locked">Modül tarafından sabitlendi</string>
@@ -259,10 +251,7 @@
     <string name="report_root_refused">Root reddedildi. Root yöneticinizde Vector\'e izin verip yeniden deneyin%1$s</string>
     <string name="home_custom_build">Özel derleme — master\'ın ilerisinde</string>
     <string name="language_title">Dil</string>
-    <string name="language_system">Sistem varsayılanı</string>
-    <string name="language_system_summary">Telefonda ayarlı dili izle</string>
 
-    <string name="language_help_short">Çevir</string>
     <string name="language_help">Vector\'ü çevirmeye yardım edin</string>
 
     <string name="update_title">Çatı güncellemesi</string>
@@ -280,6 +269,8 @@
     <string name="update_no_root">Hiçbir root uygulaması bulunamadı, dolayısıyla kurulacak bir şey yok.</string>
     <string name="update_root_multiple">İki root uygulaması bulundu. Vector modülü hangisinin yönettiğini tahmin etmez.</string>
     <string name="update_failed_start">Kurulum programı başlatılamadı.</string>
+    <string name="update_download_failed">İndirme başarısız: %1$s</string>
+    <string name="update_daemon_refused">Daemon kurulumu reddetti: %1$s</string>
     <string name="update_failed_download">Güncelleme indirilemedi.</string>
     <string name="update_failed_exit">Kurulum programı başarısız oldu (çıkış %1$d).</string>
     <string name="scope_framework_shared">Tüm kullanıcıların paylaştığı tek bir süreç, dolayısıyla bu cihazın tamamını etkiler</string>
@@ -381,11 +372,6 @@
     <string name="crash_when_value">%1$s, %2$s iş parçacığında</string>
     <string name="crash_open_trace">Yığın izini gör</string>
     <string name="crash_trace">Çökme</string>
-    <string name="crash_caused_by">Nedeni</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">yukarıdakinin aynısı %1$d çerçeve daha</item>
-        <item quantity="other">yukarıdakilerin aynısı %1$d çerçeve daha</item>
-    </plurals>
     <string name="crash_unreadable">Bu çökme okunamadı. Olduğu gibi kopyalayıp bildirime ekleyin.</string>
     <string name="force_launcher_icons">Uygulamaların başlatıcı simgesini gizlemesini engelle</string>
     <string name="force_launcher_icons_summary">Android 10\'dan beri, kendi başlatıcı simgesini gizleyen bir uygulamaya, uygulama bilgisi sayfasını açan bir simge geri verilir. Gizli kalabilmesi için bunu kapatın — başlatıcınız yeniden başlatılana kadar durumu yansıtmayabilir. Hiçbir zaman başlatıcı simgesi olmamış uygulamalar, çoğu modül dahil, bundan etkilenmez.</string>

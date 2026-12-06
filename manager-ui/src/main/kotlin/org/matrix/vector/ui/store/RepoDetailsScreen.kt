@@ -68,7 +68,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,21 +77,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import java.util.Locale
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.matrix.vector.ui.locale.currentLocale
 
 /**
  * One module, in full — shared between apps.
@@ -120,24 +116,20 @@ fun RepoDetailsScreen(
     fetchSubresource: ((android.webkit.WebResourceRequest) -> android.webkit.WebResourceResponse?)? = null,
     contextForWebView: ((android.content.Context, Boolean) -> android.content.Context)? = null,
 ) {
-    // Installs survive back-navigation, so the scope that carries them cannot be viewModelScope. The
-    // host runs the transfer on its own scope anyway; this is the same guarantee should it ever hand
-    // the work back to the view model.
-    val backgroundScope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main) }
     val viewModel: RepoDetailsViewModel =
         viewModel(
             key = packageName,
             factory =
                 viewModelFactory {
                     initializer {
-                        RepoDetailsViewModel(packageName, dataSource, settings, host, backgroundScope)
+                        RepoDetailsViewModel(packageName, dataSource, settings, host)
                     }
                 },
         )
-    val state by viewModel.state.collectAsState()
-    val installedScope by viewModel.installedScope.collectAsState()
-    val installedIsLegacy by viewModel.installedIsLegacy.collectAsState()
-    val install by viewModel.installState.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val installedScope by viewModel.installedScope.collectAsStateWithLifecycle()
+    val installedIsLegacy by viewModel.installedIsLegacy.collectAsStateWithLifecycle()
+    val install by viewModel.installState.collectAsStateWithLifecycle()
 
     var choosing by remember { mutableStateOf<Release?>(null) }
     var optionsOpen by remember { mutableStateOf(false) }
@@ -321,7 +313,7 @@ fun RepoDetailsScreen(
     }
 
     if (optionsOpen) {
-        val muted by viewModel.updatesMuted.collectAsState()
+        val muted by viewModel.updatesMuted.collectAsStateWithLifecycle()
         val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
         ModalBottomSheet(onDismissRequest = { optionsOpen = false }, sheetState = sheetState) {
             Column(Modifier.padding(bottom = 24.dp)) {
@@ -401,7 +393,7 @@ private fun InstallBar(
                     Spacer(Modifier.height(8.dp))
                     if (install.total > 0) {
                         LinearProgressIndicator(
-                            progress = { install.bytes.toFloat() / install.total },
+                            progress = { (install.bytes.toFloat() / install.total).coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
@@ -938,10 +930,6 @@ private fun AssetSheet(release: Release, onDismiss: () -> Unit, onPick: (Release
  * accidental sideways component cannot reach it.
  */
 private const val COMMIT_FRACTION = 0.65f
-
-/** The active locale, for date formatting. Read from the configuration the composition runs under. */
-@Composable
-private fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
 
 @Composable
 private fun RetryMessage(message: String, onRetry: () -> Unit) {

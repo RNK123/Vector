@@ -11,6 +11,9 @@
     <string name="logs_filter">Nach Stufe und Tag filtern</string>
     <string name="logs_filter_levels">Stufe</string>
     <string name="logs_filter_tags">Tag</string>
+    <string name="logs_filter_writers">App</string>
+    <string name="logs_filter_none">Keine weiteren Filteroptionen</string>
+    <string name="logs_filter_clear_writer">App-Filter löschen</string>
     <string name="logs_filter_clear">Filter löschen</string>
     <string name="logs_filter_scanning">Die ganze Datei wird gelesen, damit der Filter über das Sichtbare hinaus greift.</string>
 

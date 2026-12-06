@@ -11,6 +11,9 @@
     <string name="logs_filter">Düzeye ve etikete göre süz</string>
     <string name="logs_filter_levels">Düzey</string>
     <string name="logs_filter_tags">Etiket</string>
+    <string name="logs_filter_writers">Uygulama</string>
+    <string name="logs_filter_none">Daraltılacak başka seçenek yok</string>
+    <string name="logs_filter_clear_writer">Uygulama filtresini temizle</string>
     <string name="logs_filter_clear">Süzgeci temizle</string>
     <string name="logs_filter_scanning">Süzgecin ekranda görünenin ötesini de görebilmesi için dosyanın tamamı okunuyor.</string>
 

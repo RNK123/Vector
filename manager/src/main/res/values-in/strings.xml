@@ -10,12 +10,6 @@
     <string name="nav_logs">Log</string>
 
     <string name="panels_done">Selesai</string>
-    <string name="panels_hide">Sembunyikan %1$s</string>
-    <string name="panels_show">Tampilkan %1$s</string>
-    <string name="panels_move_earlier">Pindahkan ke depan</string>
-    <string name="panels_move_later">Pindahkan ke belakang</string>
-    <string name="panels_ball_open">Buka navigasi</string>
-    <string name="panels_ball_close">Tutup navigasi</string>
 
     <string name="status_active">Aktif</string>
     <string name="status_degraded">Perlu dicek</string>
@@ -105,11 +99,9 @@
     <string name="modules_restore_done">%1$d modul dipulihkan, %2$d dilewati karena tidak terpasang di sini.</string>
     <string name="modules_restore_failed">Cadangan itu tidak bisa dibaca.</string>
     <string name="modules_search_hint">Cari modul</string>
-    <string name="modules_clear_search">Hapus pencarian</string>
     <string name="modules_filter">Saring</string>
     <string name="modules_section_active">Berjalan</string>
     <string name="modules_section_inactive">Tidak berjalan</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Yang berjalan dulu</string>
     <string name="modules_sort_name">Menurut nama</string>
     <string name="modules_sort_recent">Baru diperbarui</string>
@@ -169,6 +161,8 @@
     <string name="scope_pending">%1$d ditambah, %2$d dihapus</string>
     <string name="scope_apply">Terapkan</string>
     <string name="scope_discard">Buang</string>
+    <string name="scope_discard_title">Buang perubahan?</string>
+    <string name="scope_discard_body">Perubahan cakupan Anda belum diterapkan. Keluar sekarang akan membuangnya.</string>
     <string name="scope_applied">Cakupan diterapkan.</string>
     <string name="scope_apply_failed">Framework menolak cakupan yang baru.</string>
     <string name="scope_toggle_failed">Framework menolak perubahan itu.</string>
@@ -197,8 +191,6 @@
 
     <string name="appearance_color">Warna</string>
     <string name="appearance_custom_color">Pilih warna</string>
-    <string name="modules_expand">Tampilkan deskripsi lengkap</string>
-    <string name="modules_collapse">Tampilkan lebih sedikit</string>
     <string name="action_optimize_summary">Mengompilasi ulang aplikasi agar ART berhenti meng-inline metode yang perlu di-hook sebuah modul</string>
     <string name="modules_scope_framework">Meng-hook framework sistem</string>
     <string name="scope_origin_locked">Ditetapkan oleh modul</string>
@@ -253,10 +245,7 @@
     <string name="report_root_refused">Root ditolak. Izinkan Vector di pengelola root Anda, lalu coba lagi%1$s</string>
     <string name="home_custom_build">Build sendiri — lebih maju dari master</string>
     <string name="language_title">Bahasa</string>
-    <string name="language_system">Bawaan sistem</string>
-    <string name="language_system_summary">Ikuti bahasa yang disetel di ponsel</string>
 
-    <string name="language_help_short">Terjemahkan</string>
     <string name="language_help">Bantu menerjemahkan Vector</string>
 
     <string name="update_title">Pembaruan framework</string>
@@ -274,6 +263,8 @@
     <string name="update_no_root">Tidak ditemukan implementasi root, jadi tidak ada yang bisa dipasang.</string>
     <string name="update_root_multiple">Ditemukan dua implementasi root. Vector tidak akan menebak yang mana yang mengurus modulnya.</string>
     <string name="update_failed_start">Pemasang tidak bisa dijalankan.</string>
+    <string name="update_download_failed">Pengunduhan gagal: %1$s</string>
+    <string name="update_daemon_refused">Daemon menolak pemasangan: %1$s</string>
     <string name="update_failed_download">Pembaruan tidak bisa diunduh.</string>
     <string name="update_failed_exit">Pemasang gagal (kode %1$d).</string>
     <string name="scope_framework_shared">Satu proses yang dipakai bersama semua pengguna, jadi ini memengaruhi seluruh perangkat</string>
@@ -375,10 +366,6 @@
     <string name="crash_when_value">%1$s di %2$s</string>
     <string name="crash_open_trace">Lihat jejaknya</string>
     <string name="crash_trace">Crash</string>
-    <string name="crash_caused_by">Disebabkan oleh</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="other">%1$d bingkai lagi, sama seperti di atas</item>
-    </plurals>
     <string name="crash_unreadable">Crash ini tidak terbaca. Salin dan lampirkan apa adanya ke laporan.</string>
     <string name="force_launcher_icons">Cegah aplikasi menyembunyikan ikon launcher-nya</string>
     <string name="force_launcher_icons_summary">Sejak Android 10, aplikasi yang menyembunyikan ikon launcher-nya sendiri diberi ikon pengganti yang membuka halaman info aplikasinya. Matikan ini agar aplikasi tersebut tetap tersembunyi — launcher Anda mungkin baru menyusul setelah dimulai ulang. Aplikasi yang memang tidak pernah punya ikon launcher, termasuk sebagian besar modul, tidak terpengaruh.</string>

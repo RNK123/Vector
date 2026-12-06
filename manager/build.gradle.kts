@@ -61,6 +61,8 @@ android {
         buildConfig = true
     }
 
+    testOptions { unitTests.isReturnDefaultValues = true }
+
     defaultConfig {
         applicationId = defaultManagerPackageName
         // Which build this manager is: the repository on CI, the machine when built locally from
@@ -141,7 +143,6 @@ dependencies {
     implementation(projects.services.managerService)
     implementation(projects.managerUi)
 
-    implementation(libs.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.dnsoverhttps)
     implementation(libs.kotlinx.serialization.json)
@@ -162,4 +163,7 @@ dependencies {
 
     // Tooling dependencies, debug builds only, for UI previews.
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }

@@ -11,6 +11,9 @@
     <string name="logs_filter">סינון לפי רמה ותגית</string>
     <string name="logs_filter_levels">רמה</string>
     <string name="logs_filter_tags">תגית</string>
+    <string name="logs_filter_writers">אפליקציה</string>
+    <string name="logs_filter_none">לא נותר מה לסנן</string>
+    <string name="logs_filter_clear_writer">נקה סינון אפליקציה</string>
     <string name="logs_filter_clear">ניקוי הסינון</string>
     <string name="logs_filter_scanning">הקובץ כולו נקרא כדי שהסינון יראה גם את מה שמחוץ למסך.</string>
 

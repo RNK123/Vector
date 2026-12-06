@@ -7,22 +7,25 @@ import android.content.res.Resources
 import android.os.LocaleList
 import android.text.TextUtils
 import android.view.View
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * An in-app language chosen in the app rather than by the system, applied in composition.
@@ -41,37 +44,47 @@ fun LocalizedContent(controller: LocaleController, content: @Composable () -> Un
     val tag by controller.appLocale.collectAsStateWithLifecycle()
     val base = LocalConfiguration.current
     val context = LocalContext.current
+    val baseDirection = LocalLayoutDirection.current
 
-    val localized =
+    val effectiveConfig =
         remember(tag, base) {
-            if (tag.isBlank()) null
+            if (tag.isBlank()) base
             else Configuration(base).apply { setLocales(LocaleList.forLanguageTags(tag)) }
         }
+    val effectiveContext =
+        remember(tag, context, effectiveConfig) {
+            if (tag.isBlank()) context else LocalizedContext(context, effectiveConfig)
+        }
+    val effectiveDirection =
+        if (tag.isBlank()) baseDirection else effectiveConfig.layoutDirection()
 
-    if (localized == null) {
-        // No override: leave the tree exactly as the system built it, so the common case costs
-        // nothing.
-        content()
-        return
+    // Keep the composition tree shape identical across system <-> explicit locale toggles so the
+    // app shell and SplashGate never remount, while still giving the change a soft visual settle.
+    val alpha = remember { Animatable(1f) }
+    val scale = remember { Animatable(1f) }
+    var previousTag by remember { mutableStateOf(tag) }
+    LaunchedEffect(tag) {
+        if (tag == previousTag) return@LaunchedEffect
+        previousTag = tag
+        alpha.snapTo(0.82f)
+        scale.snapTo(0.985f)
+        launch { alpha.animateTo(1f, tween(280)) }
+        launch { scale.animateTo(1f, tween(280)) }
     }
 
-    val localizedContext = remember(localized) { LocalizedContext(context, localized) }
-
     CompositionLocalProvider(
-        LocalConfiguration provides localized,
-        LocalContext provides localizedContext,
-        LocalLayoutDirection provides localized.layoutDirection(),
+        LocalConfiguration provides effectiveConfig,
+        LocalContext provides effectiveContext,
+        LocalLayoutDirection provides effectiveDirection,
     ) {
-        // The whole app is about to say something different, and a cut makes that read as a glitch;
-        // crossfading makes the change look like the thing the user just asked for.
-        AnimatedContent(
-            targetState = tag,
-            transitionSpec = {
-                (fadeIn(tween(320)) + scaleIn(tween(320), initialScale = 0.985f))
-                    .togetherWith(fadeOut(tween(180)))
-            },
-            label = "language",
-        ) { _ ->
+        Box(
+            modifier =
+                Modifier.graphicsLayer {
+                    this.alpha = alpha.value
+                    this.scaleX = scale.value
+                    this.scaleY = scale.value
+                }
+        ) {
             content()
         }
     }
@@ -90,22 +103,24 @@ fun LocalizedOverlay(controller: LocaleController, content: @Composable () -> Un
     val tag by controller.appLocale.collectAsStateWithLifecycle()
     val base = LocalConfiguration.current
     val context = LocalContext.current
+    val baseDirection = LocalLayoutDirection.current
 
-    if (tag.isBlank()) {
-        content()
-        return
-    }
-
-    val localized =
+    val effectiveConfig =
         remember(tag, base) {
-            Configuration(base).apply { setLocales(LocaleList.forLanguageTags(tag)) }
+            if (tag.isBlank()) base
+            else Configuration(base).apply { setLocales(LocaleList.forLanguageTags(tag)) }
         }
-    val localizedContext = remember(localized) { LocalizedContext(context, localized) }
+    val effectiveContext =
+        remember(tag, context, effectiveConfig) {
+            if (tag.isBlank()) context else LocalizedContext(context, effectiveConfig)
+        }
+    val effectiveDirection =
+        if (tag.isBlank()) baseDirection else effectiveConfig.layoutDirection()
 
     CompositionLocalProvider(
-        LocalConfiguration provides localized,
-        LocalContext provides localizedContext,
-        LocalLayoutDirection provides localized.layoutDirection(),
+        LocalConfiguration provides effectiveConfig,
+        LocalContext provides effectiveContext,
+        LocalLayoutDirection provides effectiveDirection,
         content = content,
     )
 }

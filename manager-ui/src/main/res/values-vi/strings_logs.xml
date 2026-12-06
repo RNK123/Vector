@@ -11,6 +11,9 @@
     <string name="logs_filter">Lọc theo mức và thẻ</string>
     <string name="logs_filter_levels">Mức</string>
     <string name="logs_filter_tags">Thẻ</string>
+    <string name="logs_filter_writers">Ứng dụng</string>
+    <string name="logs_filter_none">Không còn gì để lọc thêm</string>
+    <string name="logs_filter_clear_writer">Xóa bộ lọc ứng dụng</string>
     <string name="logs_filter_clear">Xoá bộ lọc</string>
     <string name="logs_filter_scanning">Đang đọc toàn bộ tệp để bộ lọc thấy được cả phần ngoài màn hình.</string>
 

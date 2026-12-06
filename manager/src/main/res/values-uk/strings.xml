@@ -6,12 +6,6 @@
     <string name="nav_logs">Журнали</string>
 
     <string name="panels_done">Готово</string>
-    <string name="panels_hide">Сховати «%1$s»</string>
-    <string name="panels_show">Показати «%1$s»</string>
-    <string name="panels_move_earlier">Перемістити вперед</string>
-    <string name="panels_move_later">Перемістити назад</string>
-    <string name="panels_ball_open">Відкрити навігацію</string>
-    <string name="panels_ball_close">Закрити навігацію</string>
 
     <string name="status_active">Активний</string>
     <string name="status_degraded">Проблеми</string>
@@ -116,11 +110,9 @@
     <string name="modules_restore_done">Відновлено %1$d модулів, пропущено %2$d, яких тут немає.</string>
     <string name="modules_restore_failed">Не вдалося прочитати цю копію.</string>
     <string name="modules_search_hint">Пошук модулів</string>
-    <string name="modules_clear_search">Очистити пошук</string>
     <string name="modules_filter">Фільтр</string>
     <string name="modules_section_active">Працюють</string>
     <string name="modules_section_inactive">Не працюють</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Спершу ті, що працюють</string>
     <string name="modules_sort_name">За назвою</string>
     <string name="modules_sort_recent">Нещодавно оновлені</string>
@@ -183,6 +175,8 @@
     <string name="scope_pending">додати %1$d, вилучити %2$d</string>
     <string name="scope_apply">Застосувати</string>
     <string name="scope_discard">Відкинути</string>
+    <string name="scope_discard_title">Скасувати зміни?</string>
+    <string name="scope_discard_body">Зміни області дії не застосовано. Вихід зараз скасує їх.</string>
     <string name="scope_applied">Область дії застосовано.</string>
     <string name="scope_apply_failed">Фреймворк відхилив нову область дії.</string>
     <string name="scope_toggle_failed">Фреймворк відхилив цю зміну.</string>
@@ -211,8 +205,6 @@
 
     <string name="appearance_color">Колір</string>
     <string name="appearance_custom_color">Вибрати колір</string>
-    <string name="modules_expand">Показати повний опис</string>
-    <string name="modules_collapse">Показати менше</string>
     <string name="action_optimize_summary">Перекомпільовує застосунок, щоб ART перестав вбудовувати методи, які модулю потрібно перехопити</string>
     <string name="modules_scope_framework">Перехоплює системний фреймворк</string>
     <string name="scope_origin_locked">Задано модулем</string>
@@ -279,10 +271,7 @@
     <string name="report_root_refused">Root відхилено. Дозвольте Vector у своєму root-менеджері й спробуйте ще раз%1$s</string>
     <string name="home_custom_build">Власна збірка — попереду master</string>
     <string name="language_title">Мова</string>
-    <string name="language_system">Як у системі</string>
-    <string name="language_system_summary">Використовувати мову, налаштовану на телефоні</string>
 
-    <string name="language_help_short">Перекласти</string>
     <string name="language_help">Допомогти з перекладом Vector</string>
 
     <string name="update_title">Оновлення фреймворку</string>
@@ -300,6 +289,8 @@
     <string name="update_no_root">Не знайдено жодної реалізації root, тож немає чим прошивати.</string>
     <string name="update_root_multiple">Знайдено дві реалізації root. Vector не гадатиме, яка з них керує модулем.</string>
     <string name="update_failed_start">Не вдалося запустити встановлювач.</string>
+    <string name="update_download_failed">Помилка завантаження: %1$s</string>
+    <string name="update_daemon_refused">Демон відхилив встановлення: %1$s</string>
     <string name="update_failed_download">Не вдалося завантажити оновлення.</string>
     <string name="update_failed_exit">Встановлювач завершився помилкою (код %1$d).</string>
     <string name="scope_framework_shared">Один процес, спільний для всіх користувачів, тож це стосується всього пристрою</string>
@@ -421,13 +412,6 @@
     <string name="crash_when_value">%1$s у потоці %2$s</string>
     <string name="crash_open_trace">Переглянути трасування</string>
     <string name="crash_trace">Збій</string>
-    <string name="crash_caused_by">Причина</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">ще %1$d кадр, такий самий, як вище</item>
-        <item quantity="few">ще %1$d кадри, такі самі, як вище</item>
-        <item quantity="many">ще %1$d кадрів, таких самих, як вище</item>
-        <item quantity="other">ще %1$d кадра, такі самі, як вище</item>
-    </plurals>
     <string name="crash_unreadable">Цей збій не вдалося прочитати. Скопіюйте його та додайте до звіту як є.</string>
     <string name="force_launcher_icons">Не дозволяти застосункам ховати свій значок у лаунчері</string>
     <string name="force_launcher_icons_summary">Починаючи з Android 10, застосунок, який ховає свій значок у лаунчері, отримує його назад, і цей значок відкриває сторінку відомостей про застосунок. Вимкніть це, щоб значок лишався прихованим — лаунчер може оновити свій перелік лише після перезапуску. Застосунків, які ніколи не мали значка в лаунчері, зокрема більшість модулів, це не стосується.</string>

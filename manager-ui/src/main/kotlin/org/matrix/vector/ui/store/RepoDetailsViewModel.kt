@@ -2,7 +2,6 @@ package org.matrix.vector.ui.store
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -71,8 +70,6 @@ class RepoDetailsViewModel(
     private val dataSource: StoreDataSource,
     private val settings: StoreSettings,
     private val host: StoreInstallHost?,
-    /** Installs outlive this screen; see [install]. */
-    private val backgroundScope: CoroutineScope,
 ) : ViewModel() {
 
     /**
@@ -163,8 +160,7 @@ class RepoDetailsViewModel(
      * Downloads and installs [asset], through the host.
      *
      * A no-op without a host: the screen never offers install UI in that case. The host runs the
-     * transfer on its own scope so navigating back does not cancel a consented install;
-     * [backgroundScope] is kept for the same guarantee should the host ever hand the work back.
+     * transfer on its own scope so navigating back does not cancel a consented install.
      */
     fun install(asset: ReleaseAsset, release: RepoVersion?) {
         host?.install(asset, release)

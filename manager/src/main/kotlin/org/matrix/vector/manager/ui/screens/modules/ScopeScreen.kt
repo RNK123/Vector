@@ -102,6 +102,7 @@ import kotlinx.coroutines.launch
 import org.matrix.vector.ui.SharedAlertDialog
 import org.matrix.vector.manager.ui.theme.LocalizedOverlay
 import org.matrix.vector.manager.R
+import org.matrix.vector.ui.R as UiR
 import org.matrix.vector.manager.data.model.AppInfo
 import org.matrix.vector.manager.di.ServiceLocator
 import org.matrix.vector.ui.AppIcon
@@ -125,6 +126,7 @@ class ScopeViewModelFactory(private val packageName: String, private val userId:
             appRepository = ServiceLocator.apps,
             moduleRepository = ServiceLocator.modules,
             packageManager = ServiceLocator.context.packageManager,
+            initialFrameworkLabel = ServiceLocator.context.getString(R.string.info_system_server),
         )
             as T
 }
@@ -160,6 +162,10 @@ fun ScopeScreen(
     val reversed by viewModel.reverseSort.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val hasCompanion by viewModel.hasCompanion.collectAsStateWithLifecycle()
+    val wouldStrand by viewModel.wouldStrand.collectAsStateWithLifecycle()
+
+    val frameworkLabel = stringResource(R.string.info_system_server)
+    LaunchedEffect(frameworkLabel) { viewModel.setFrameworkLabel(frameworkLabel) }
 
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -197,6 +203,7 @@ fun ScopeScreen(
             }
         }
     val haptics = LocalHapticFeedback.current
+    var confirmDiscard by remember { mutableStateOf(false) }
     var confirmStranded by remember { mutableStateOf(false) }
     // Whether the stranding question has already been put this visit, and answered by neither
     // button. Two slots cannot hold three answers, so when the module has asked for something the
@@ -244,15 +251,27 @@ fun ScopeScreen(
         onPauseOrDispose {}
     }
 
-    // Leaving a module enabled with nothing to hook does nothing at all but looks like it works.
+    // Leaving with unapplied edits would silently lose them; leaving a module enabled with nothing
+    // to hook does nothing at all but looks like it works.
     fun attemptBack() {
-        if (!strandWarned && viewModel.wouldStrandModule()) confirmStranded = true
-        else onNavigateBack()
+        when {
+            pending.any -> confirmDiscard = true
+            !strandWarned && wouldStrand -> confirmStranded = true
+            else -> onNavigateBack()
+        }
     }
 
-    // The gesture leaves this screen exactly as the arrow does, so it asks the same question
-    // first. Declared here it wins over the navigator's own back handling.
-    BackHandler { attemptBack() }
+    // Stay disabled when there is nothing to clear or warn about so Android's predictive back
+    // gesture animates natively instead of being swallowed unconditionally.
+    val shouldInterceptBack =
+        query.isNotEmpty() || pending.any || (!strandWarned && wouldStrand)
+    BackHandler(enabled = shouldInterceptBack) {
+        when {
+            query.isNotEmpty() -> viewModel.searchQuery.value = ""
+            pending.any -> confirmDiscard = true
+            !strandWarned && wouldStrand -> confirmStranded = true
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -504,6 +523,34 @@ fun ScopeScreen(
             dismissButton = {
                 TextButton(onClick = { viewModel.dismissFrameworkRestart() }) {
                     Text(stringResource(R.string.scope_framework_restart_later))
+                }
+            },
+        )
+    }
+
+    if (confirmDiscard) {
+        SharedAlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(R.string.scope_discard_title)) },
+            text = { Text(stringResource(R.string.scope_discard_body)) },
+            confirmButton = {
+                TextButton(
+                    enabled = !applying,
+                    onClick = {
+                        viewModel.discard()
+                        confirmDiscard = false
+                        onNavigateBack()
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.scope_discard),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) {
+                    Text(stringResource(UiR.string.logs_cancel))
                 }
             },
         )

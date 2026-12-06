@@ -11,6 +11,9 @@
     <string name="logs_filter">پالایش بر پایهٔ سطح و برچسب</string>
     <string name="logs_filter_levels">سطح</string>
     <string name="logs_filter_tags">برچسب</string>
+    <string name="logs_filter_writers">برنامه</string>
+    <string name="logs_filter_none">موردی برای فیلتر کردن باقی نمانده</string>
+    <string name="logs_filter_clear_writer">پاک کردن فیلتر برنامه</string>
     <string name="logs_filter_clear">پاک کردن پالایه</string>
     <string name="logs_filter_scanning">کل پرونده خوانده می‌شود تا پالایه فراتر از آنچه روی نمایشگر است را ببیند.</string>
 

@@ -11,6 +11,9 @@
     <string name="logs_filter">تصفية حسب المستوى والوسم</string>
     <string name="logs_filter_levels">المستوى</string>
     <string name="logs_filter_tags">الوسم</string>
+    <string name="logs_filter_writers">التطبيق</string>
+    <string name="logs_filter_none">لا يوجد ما يمكن تضييقه</string>
+    <string name="logs_filter_clear_writer">مسح فلتر التطبيق</string>
     <string name="logs_filter_clear">مسح التصفية</string>
     <string name="logs_filter_scanning">تُقرأ كامل الملف كي تتجاوز التصفية ما يظهر على الشاشة.</string>
 

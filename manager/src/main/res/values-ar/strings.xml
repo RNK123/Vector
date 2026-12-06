@@ -6,12 +6,6 @@
     <string name="nav_logs">السجلات</string>
 
     <string name="panels_done">تمّ</string>
-    <string name="panels_hide">إخفاء %1$s</string>
-    <string name="panels_show">إظهار %1$s</string>
-    <string name="panels_move_earlier">نقل إلى الأمام</string>
-    <string name="panels_move_later">نقل إلى الخلف</string>
-    <string name="panels_ball_open">فتح التنقّل</string>
-    <string name="panels_ball_close">إغلاق التنقّل</string>
 
     <string name="status_active">نشط</string>
     <string name="status_degraded">يحتاج فحصًا</string>
@@ -126,11 +120,9 @@
     <string name="modules_restore_done">استُعيدت %1$d وحدة، وتُخطّيت %2$d غير مثبّتة هنا.</string>
     <string name="modules_restore_failed">تعذّرت قراءة تلك النسخة الاحتياطية.</string>
     <string name="modules_search_hint">ابحث في الوحدات</string>
-    <string name="modules_clear_search">مسح البحث</string>
     <string name="modules_filter">تصفية</string>
     <string name="modules_section_active">تعمل</string>
     <string name="modules_section_inactive">لا تعمل</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">العاملة أولًا</string>
     <string name="modules_sort_name">حسب الاسم</string>
     <string name="modules_sort_recent">المحدَّثة حديثًا</string>
@@ -195,6 +187,8 @@
     <string name="scope_pending">%1$d للإضافة، %2$d للإزالة</string>
     <string name="scope_apply">تطبيق</string>
     <string name="scope_discard">تجاهل</string>
+    <string name="scope_discard_title">تجاهل التغييرات؟</string>
+    <string name="scope_discard_body">لم يتم تطبيق تغييرات النطاق. المغادرة الآن ستؤدي إلى تجاهلها.</string>
     <string name="scope_applied">طُبِّق النطاق.</string>
     <string name="scope_apply_failed">رفض الإطار النطاق الجديد.</string>
     <string name="scope_toggle_failed">رفض الإطار ذلك التغيير.</string>
@@ -223,8 +217,6 @@
 
     <string name="appearance_color">اللون</string>
     <string name="appearance_custom_color">اختر لونًا</string>
-    <string name="modules_expand">عرض الوصف كاملًا</string>
-    <string name="modules_collapse">عرض أقل</string>
     <string name="action_optimize_summary">يعيد ترجمة التطبيق كي يتوقف ART عن تضمين الدوال التي تحتاج الوحدة إلى ربطها</string>
     <string name="modules_scope_framework">يربط إطار النظام</string>
     <string name="scope_origin_locked">ثابت من الوحدة</string>
@@ -299,10 +291,7 @@
     <string name="report_root_refused">رُفض الروت. اسمح لـ Vector في مدير الروت لديك ثم أعد المحاولة%1$s</string>
     <string name="home_custom_build">إصدار خاص — أحدث من master</string>
     <string name="language_title">اللغة</string>
-    <string name="language_system">لغة النظام</string>
-    <string name="language_system_summary">اتّباع اللغة المضبوطة على الهاتف</string>
 
-    <string name="language_help_short">ترجمة</string>
     <string name="language_help">ساعِد في ترجمة Vector</string>
 
     <string name="update_title">تحديث الإطار</string>
@@ -320,6 +309,8 @@
     <string name="update_no_root">لم يُعثر على أي تطبيق للروت، فلا شيء يمكن التثبيت من خلاله.</string>
     <string name="update_root_multiple">عُثر على تطبيقَي روت. لن يخمّن Vector أيهما يدير الوحدة.</string>
     <string name="update_failed_start">تعذّر بدء برنامج التثبيت.</string>
+    <string name="update_download_failed">فشل التنزيل: %1$s</string>
+    <string name="update_daemon_refused">رفضت الخدمة التثبيت: %1$s</string>
     <string name="update_failed_download">تعذّر تنزيل التحديث.</string>
     <string name="update_failed_exit">أخفق برنامج التثبيت (رمز الخروج %1$d).</string>
     <string name="scope_framework_shared">عملية واحدة يتشاركها جميع المستخدمين، لذا يؤثر هذا في الجهاز كله</string>
@@ -421,15 +412,6 @@
     <string name="crash_when_value">%1$s في %2$s</string>
     <string name="crash_open_trace">عرض التتبّع</string>
     <string name="crash_trace">تعطّل</string>
-    <string name="crash_caused_by">سببه</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="zero">بلا إطارات أخرى</item>
-        <item quantity="one">إطار آخر، مثل ما سبق</item>
-        <item quantity="two">إطاران آخران، مثل ما سبق</item>
-        <item quantity="few">%1$d إطارات أخرى، مثل ما سبق</item>
-        <item quantity="many">%1$d إطارًا آخر، مثل ما سبق</item>
-        <item quantity="other">%1$d إطار آخر، مثل ما سبق</item>
-    </plurals>
     <string name="crash_unreadable">تعذّرت قراءة هذا التعطّل. انسخه وأرفقه بالتقرير كما هو.</string>
     <string name="force_launcher_icons">منع التطبيقات من إخفاء أيقوناتها في المشغّل</string>
     <string name="force_launcher_icons_summary">منذ Android 10، يستعيد التطبيق الذي يخفي أيقونته في المشغّل أيقونةً تفتح صفحة معلومات التطبيق. أوقف هذا الخيار ليبقى مخفيًا — وقد لا يلحق المشغّل بالتغيير حتى يُعاد تشغيله. أما التطبيقات التي لم تكن لها أيقونة أصلًا، ومنها معظم الوحدات، فلا يمسّها هذا.</string>

@@ -8,6 +8,9 @@
     <string name="logs_filter">Фильтр по уровню и тегу</string>
     <string name="logs_filter_levels">Уровень</string>
     <string name="logs_filter_tags">Тег</string>
+    <string name="logs_filter_writers">Приложение</string>
+    <string name="logs_filter_none">Нечего больше сузить</string>
+    <string name="logs_filter_clear_writer">Сбросить фильтр приложений</string>
     <string name="logs_filter_clear">Сбросить фильтр</string>
     <string name="logs_filter_scanning">Читается весь файл, чтобы фильтр видел больше, чем помещается на экране.</string>
     <string name="logs_window">Строки %1$d–%2$d из %3$d</string>

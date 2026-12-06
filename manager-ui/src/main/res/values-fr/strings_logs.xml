@@ -7,10 +7,13 @@
     <string name="logs_save">Enregistrer un rapport de bug…</string>
     <string name="logs_rotate">Commencer un nouveau journal…</string>
 
-    <string name="logs_search_hint">Rechercher dans ce journal</string>
-    <string name="logs_filter">Filtrer par niveau et par tag</string>
+    <string name="logs_search_hint">Filtrer le journal</string>
+    <string name="logs_filter">Filtrer par niveau, application et tag</string>
     <string name="logs_filter_levels">Niveau</string>
     <string name="logs_filter_tags">Tag</string>
+    <string name="logs_filter_writers">Application</string>
+    <string name="logs_filter_none">Plus rien à affiner</string>
+    <string name="logs_filter_clear_writer">Effacer le filtre d\'application</string>
     <string name="logs_filter_clear">Effacer le filtre</string>
     <string name="logs_filter_scanning">Lecture du fichier entier pour que le filtre voie au-delà de l\'écran.</string>
 
@@ -30,8 +33,8 @@
         <item quantity="other">%1$d lignes de plus</item>
     </plurals>
 
-    <string name="logs_state_daemon_title">Le démon est injoignable</string>
-    <string name="logs_state_daemon_body">Rien n\'est connu du journal tant que Vector ne fonctionne pas. C\'est la même raison pour laquelle le bandeau d\'état de l\'accueil n\'est pas vert.</string>
+    <string name="logs_state_daemon_title">Le service de journaux est injoignable</string>
+    <string name="logs_state_daemon_body">Rien n\'est connu du journal tant que le service en arrière-plan qui le diffuse ne fonctionne pas.</string>
     <string name="logs_state_nofile_title">Pas encore de fichier journal</string>
     <string name="logs_state_nofile_body">Le démon fonctionne mais n\'a pas ouvert ce journal. Pour le journal verbeux, cela veut généralement dire que la journalisation verbeuse est désactivée.</string>
     <string name="logs_state_empty_title">Ce journal est vide</string>

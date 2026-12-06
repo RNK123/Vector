@@ -13,12 +13,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.matrix.vector.ipc.IFrameworkInstallReceiver
+import org.matrix.vector.manager.R
 import org.matrix.vector.manager.ipc.DaemonClient
 import org.matrix.vector.manager.logE
 import org.matrix.vector.manager.logW
@@ -133,7 +135,12 @@ class FrameworkInstaller(
             runCatching { client.newCall(Request.Builder().url(url).build()) }
                 .getOrElse { e ->
                     logW("update: unusable download url $url", e)
-                    append("Download failed: ${e.message}")
+                    append(
+                        context.getString(
+                            R.string.update_download_failed,
+                            e.message ?: e.javaClass.simpleName,
+                        )
+                    )
                     _state.value = FlashStep.Failed(IFrameworkInstallReceiver.INSTALL_NO_SUCH_FILE)
                     return
                 }
@@ -225,7 +232,12 @@ class FrameworkInstaller(
                 // not a file that could not be fetched, and it must never be recorded as one.
                 if (e is CancellationException) throw e
                 logW("update: download failed", e)
-                append("Download failed: ${e.message}")
+                append(
+                    context.getString(
+                        R.string.update_download_failed,
+                        e.message ?: e.javaClass.simpleName,
+                    )
+                )
                 _state.value = FlashStep.Failed(IFrameworkInstallReceiver.INSTALL_NO_SUCH_FILE)
                 return
             }
@@ -242,7 +254,8 @@ class FrameworkInstaller(
 
     private suspend fun download(call: Call, declaredSize: Long, fileName: String): File =
         withContext(Dispatchers.IO) {
-            val target = File(context.cacheDir, fileName)
+            val safeName = sanitizeArchiveFileName(fileName)
+            val target = File(context.cacheDir, safeName)
 
             try {
                 call.execute().use { response ->
@@ -256,12 +269,19 @@ class FrameworkInstaller(
                         body.byteStream().use { input ->
                             val buffer = ByteArray(DOWNLOAD_BUFFER)
                             var written = 0L
+                            var reported = 0L
                             while (true) {
                                 currentCoroutineContext().ensureActive()
                                 val read = input.read(buffer)
                                 if (read == -1) break
                                 out.write(buffer, 0, read)
                                 written += read
+                                if (written - reported >= PROGRESS_STEP_BYTES || read < buffer.size) {
+                                    reported = written
+                                    _state.value = FlashStep.Downloading(written, total)
+                                }
+                            }
+                            if (written != reported) {
                                 _state.value = FlashStep.Downloading(written, total)
                             }
                         }
@@ -313,7 +333,12 @@ class FrameworkInstaller(
         if (started.isFailure) {
             val cause = started.exceptionOrNull()
             logE("update: daemon did not start the install of $path", cause)
-            append("The daemon refused the install: ${cause?.message}")
+            append(
+                context.getString(
+                    R.string.update_daemon_refused,
+                    cause?.message ?: cause?.javaClass?.simpleName ?: "",
+                )
+            )
             _state.value = FlashStep.Failed(IFrameworkInstallReceiver.INSTALL_NOT_EXECUTED)
             return
         }
@@ -323,9 +348,8 @@ class FrameworkInstaller(
     }
 
     private fun append(line: String) {
-        // Bounded: an installer that loops would otherwise grow this without limit, and the screen
-        // follows the tail.
-        _lines.value = (_lines.value + line).takeLast(MAX_LINES)
+        // Bounded and atomic: Binder callbacks from the daemon arrive on arbitrary pool threads.
+        _lines.update { (it + line).takeLast(MAX_LINES) }
     }
 
     /**
@@ -337,8 +361,16 @@ class FrameworkInstaller(
      */
     private class DownloadAbandoned : IOException("Download abandoned")
 
-    private companion object {
+    internal companion object {
         const val DOWNLOAD_BUFFER = 64 * 1024
+        const val PROGRESS_STEP_BYTES = 256L * 1024
         const val MAX_LINES = 500
+        const val FALLBACK_ARCHIVE_NAME = "framework.zip"
+
+        fun sanitizeArchiveFileName(fileName: String): String {
+            val base = File(fileName).name.trim()
+            return if (base.isEmpty() || base == "." || base == "..") FALLBACK_ARCHIVE_NAME
+            else base
+        }
     }
 }

@@ -17,11 +17,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,6 +58,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import org.matrix.vector.ui.ambience.AmbienceKind
@@ -114,6 +121,7 @@ fun StatusHeader(
     languageLabel: String? = null,
     onOpenLanguage: (() -> Unit)? = null,
     onBrandTap: (() -> Unit)? = null,
+    active: Boolean = true,
     detail: (@Composable (contentColor: Color) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -161,11 +169,16 @@ fun StatusHeader(
             tint = onContainer,
             modifier = Modifier.matchParentSize(),
             settings = ambienceSettings,
+            active = active,
         )
 
         Column(
             modifier =
-                Modifier.windowInsetsPadding(WindowInsets.statusBars)
+                Modifier.windowInsetsPadding(
+                        WindowInsets.statusBars
+                            .union(WindowInsets.displayCutout)
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                    )
                     .padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 20.dp)
         ) {
             // The ambient surface gets the upper part of the pane to itself; the status settles at
@@ -178,6 +191,7 @@ fun StatusHeader(
                         tone = tone,
                         tint = onContainer,
                         hint = hintStatus,
+                        active = active,
                         onClick = onOpenStatus,
                         contentDescription = statusContentDescription,
                     )
@@ -266,6 +280,7 @@ private fun StatusIndicator(
     tone: StatusTone,
     tint: Color,
     hint: Boolean,
+    active: Boolean,
     onClick: (() -> Unit)?,
     contentDescription: String,
 ) {
@@ -280,14 +295,23 @@ private fun StatusIndicator(
             label = "indicatorCorner",
         )
 
-    val breathing = rememberInfiniteTransition(label = "indicatorBreath")
-    val pulse by
-        breathing.animateFloat(
-            initialValue = 1f,
-            targetValue = 1.05f,
-            animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Reverse),
-            label = "indicatorPulse",
-        )
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val shouldAnimate = active && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+
+    // Only keep an infinite transition alive while the badge is Active, visible, and resumed;
+    // otherwise remove it from composition so it does not tick frames while collapsed or idle.
+    val pulseState: State<Float>? =
+        if (shouldAnimate && tone == StatusTone.Active) {
+            val breathing = rememberInfiniteTransition(label = "indicatorBreath")
+            breathing.animateFloat(
+                initialValue = 1f,
+                targetValue = 1.05f,
+                animationSpec = infiniteRepeatable(tween(1900), RepeatMode.Reverse),
+                label = "indicatorPulse",
+            )
+        } else {
+            null
+        }
 
     val icon =
         when (tone) {
@@ -297,7 +321,7 @@ private fun StatusIndicator(
             StatusTone.Neutral -> null
         }
 
-    val hinting = hint && onClick != null && tone == StatusTone.Active
+    val hinting = shouldAnimate && hint && onClick != null && tone == StatusTone.Active
     var asGear by remember { mutableStateOf(false) }
     val spin = remember { Animatable(0f) }
 
@@ -329,7 +353,11 @@ private fun StatusIndicator(
 
     val base =
         Modifier.size(52.dp)
-            .scale(if (tone == StatusTone.Active) pulse else 1f)
+            .graphicsLayer {
+                val s = pulseState?.value ?: 1f
+                scaleX = s
+                scaleY = s
+            }
             .clip(RoundedCornerShape(percent = corner.toInt()))
             .background(tint.copy(alpha = lerp(RESTING_FILL, HINTING_FILL, morph)))
     Box(

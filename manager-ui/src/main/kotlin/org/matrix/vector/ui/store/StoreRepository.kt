@@ -91,8 +91,8 @@ open class StoreRepository(
         try {
             if (!force && isCurrent(_catalog.value)) return
             _isRefreshing.value = true
-            // Nothing in the block suspends, so a caller cancelled half way — a tab switch takes
-            // the Store's `viewModelScope` with it — still leaves a whole catalogue behind.
+            // Cancellation unwinds cooperatively through `api.catalog`'s page fan-out; the
+            // `finally` block below resets `_isRefreshing` and releases `refreshing`.
             withContext(Dispatchers.IO) {
                 val freshness =
                     if (force) CacheControl.FORCE_NETWORK

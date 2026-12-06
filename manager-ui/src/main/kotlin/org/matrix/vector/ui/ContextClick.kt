@@ -38,8 +38,12 @@ fun Modifier.contextClickable(onClick: () -> Unit, onLongClick: (() -> Unit)? = 
 fun Activity.watchSecondaryButton() {
     // A window with no callback is allowed, and there is nothing to wrap then.
     val inner = window?.callback ?: return
-    window.callback = SecondaryButtonCallback(inner)
+    val wrapped = wrapSecondaryButtonCallback(inner)
+    if (wrapped !== inner) window.callback = wrapped
 }
+
+internal fun wrapSecondaryButtonCallback(inner: Window.Callback): Window.Callback =
+    if (inner is SecondaryButtonCallback) inner else SecondaryButtonCallback(inner)
 
 /**
  * The window's callback, wrapped to read the button off the events it passes on.

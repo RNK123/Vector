@@ -14,7 +14,9 @@ import org.matrix.vector.ui.contextClickable
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +24,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -45,6 +51,8 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,8 +66,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -81,6 +93,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -251,6 +264,9 @@ fun HomeScreen(
             }
         }
 
+        val headerCollapsed by remember { derivedStateOf { collapse >= 1f } }
+        val pullToRefreshState = rememberPullToRefreshState()
+
         // Changing the filter changes the whole rail underneath the reader, and a long press on a
         // name three hundred commits down would otherwise leave them stranded in a list that no
         // longer contains what they were looking at. Riding up to the headline puts the answer —
@@ -265,6 +281,17 @@ fun HomeScreen(
             PullToRefreshBox(
                 isRefreshing = refreshing,
                 onRefresh = { viewModel.refreshFeed(GitHubRepository.Freshness.Force) },
+                state = pullToRefreshState,
+                // Drawn above StatusHeader and clear of the status bar so pull-to-refresh feedback
+                // is never hidden behind the hero pane.
+                indicator = {
+                    PullToRefreshDefaults.Indicator(
+                        state = pullToRefreshState,
+                        isRefreshing = refreshing,
+                        modifier =
+                            Modifier.align(Alignment.TopCenter).statusBarsPadding().zIndex(2f),
+                    )
+                },
             ) {
                 LazyColumn(
                     state = listState,
@@ -308,67 +335,106 @@ fun HomeScreen(
                         onOpenProfile = { c -> open(c.profileUrl ?: GitHubRepository.REPO_URL) },
                     )
 
-                    item { Spacer(Modifier.height(24.dp)) }
+                    item { Spacer(Modifier.height(72.dp)) }
+                }
+
+                StatusHeader(
+                    brand = stringResource(R.string.app_name),
+                    statusWord = stringResource(status.state.statusWordRes()),
+                    tone = status.state.toTone(),
+                    ambience = AmbienceKind.from(ambienceKey),
+                    ambienceSettings = VectorAmbienceSettings,
+                    statusContentDescription = stringResource(R.string.status_open_details),
+                    hintStatus = hintStatus,
+                    onOpenStatus = {
+                        // Counted before the navigation, not after arriving: the tap is what proves
+                        // the badge was understood, and the page has other ways in that prove
+                        // nothing.
+                        viewModel.noteStatusBadgeOpened()
+                        onOpenStatus()
+                    },
+                    appearanceLabel = stringResource(R.string.appearance_title),
+                    onOpenAppearance = { showAppearance = true },
+                    languageLabel = stringResource(R.string.language_title),
+                    onOpenLanguage = { showLanguage = true },
+                    onBrandTap = ::onBrandTap,
+                    active = !headerCollapsed,
+                    detail = { contentColor ->
+                        val detailText =
+                            buildList {
+                                    status.versionLabel?.let { add(it) }
+                                    status.apiVersion?.let { add("API $it") }
+                                }
+                                .joinToString("  ·  ")
+                        if (detailText.isNotEmpty()) {
+                            // The version line becomes the way in to the update, because it is the
+                            // thing the mark is attached to. Tappable whether or not there is an
+                            // update, so "you are up to date" stays reachable.
+                            UpdatableVersion(
+                                text = detailText,
+                                hasUpdate = frameworkUpdate.hasUpdate,
+                                color = contentColor.copy(alpha = 0.75f),
+                                markColor = contentColor,
+                                modifier =
+                                    Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = onOpenUpdate,
+                                    ),
+                            )
+                        }
+                    },
+                    modifier =
+                        Modifier.onSizeChanged { headerHeightPx = it.height }
+                            // Drop behind the feed once mostly faded so top feed items take taps,
+                            // and park completely above the viewport when collapsed so invisible
+                            // buttons can never intercept pointer events.
+                            .zIndex(if (collapse > 0.5f) -1f else 0f)
+                            .graphicsLayer {
+                                // Fades and drifts upward together, so the feed appears to pass
+                                // over it rather than to shove it off screen.
+                                alpha = 1f - collapse
+                                translationY =
+                                    if (collapse >= 1f) -headerHeightPx.toFloat()
+                                    else -collapse * headerHeightPx * 0.5f
+                            }
+                            .then(
+                                if (headerCollapsed) Modifier.clearAndSetSemantics {} else Modifier
+                            ),
+                )
+                // Subtle top status-bar + display-cutout scrim that fades in as StatusHeader
+                // collapses, preventing scrolled commit text from bleeding behind the camera cutout
+                // or system status icons.
+                val scrimColor = MaterialTheme.colorScheme.background
+                Column(
+                    modifier =
+                        Modifier.align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .zIndex(1f)
+                            .graphicsLayer { alpha = collapse }
+                ) {
+                    Spacer(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .windowInsetsTopHeight(
+                                    WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                                )
+                                .background(scrimColor)
+                    )
+                    Spacer(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .height(14.dp)
+                                .background(
+                                    Brush.verticalGradient(listOf(scrimColor, Color.Transparent))
+                                )
+                    )
                 }
             }
 
             ScrollControls(
                 listState = listState,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp),
-            )
-
-            StatusHeader(
-                brand = stringResource(R.string.app_name),
-                statusWord = stringResource(status.state.statusWordRes()),
-                tone = status.state.toTone(),
-                ambience = AmbienceKind.from(ambienceKey),
-                ambienceSettings = VectorAmbienceSettings,
-                statusContentDescription = stringResource(R.string.status_open_details),
-                hintStatus = hintStatus,
-                onOpenStatus = {
-                    // Counted before the navigation, not after arriving: the tap is what proves the
-                    // badge was understood, and the page has other ways in that prove nothing.
-                    viewModel.noteStatusBadgeOpened()
-                    onOpenStatus()
-                },
-                appearanceLabel = stringResource(R.string.appearance_title),
-                onOpenAppearance = { showAppearance = true },
-                languageLabel = stringResource(R.string.language_title),
-                onOpenLanguage = { showLanguage = true },
-                onBrandTap = ::onBrandTap,
-                detail = { contentColor ->
-                    val detailText =
-                        buildList {
-                                status.versionLabel?.let { add(it) }
-                                status.apiVersion?.let { add("API $it") }
-                            }
-                            .joinToString("  ·  ")
-                    if (detailText.isNotEmpty()) {
-                        // The version line becomes the way in to the update, because it is the thing
-                        // the mark is attached to. Tappable whether or not there is an update, so
-                        // "you are up to date" stays reachable.
-                        UpdatableVersion(
-                            text = detailText,
-                            hasUpdate = frameworkUpdate.hasUpdate,
-                            color = contentColor.copy(alpha = 0.75f),
-                            markColor = contentColor,
-                            modifier =
-                                Modifier.clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                    onClick = onOpenUpdate,
-                                ),
-                        )
-                    }
-                },
-                modifier =
-                    Modifier.onSizeChanged { headerHeightPx = it.height }
-                        .graphicsLayer {
-                            // Fades and drifts upward together, so the feed appears to pass over
-                            // it rather than to shove it off screen.
-                            alpha = 1f - collapse
-                            translationY = -collapse * headerHeightPx * 0.5f
-                        },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 12.dp),
             )
         }
     }
@@ -425,27 +491,26 @@ fun HomeScreen(
             properties =
                 DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = true),
         ) {
-LocalizedOverlay {
-
-            Box(
-                modifier =
-                    Modifier.fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            showSplash = false
-                        }
-            ) {
-                WingedVictory()
-            }
-            LaunchedEffect(Unit) {
-                kotlinx.coroutines.delay(2800)
-                showSplash = false
+            LocalizedOverlay {
+                Box(
+                    modifier =
+                        Modifier.fillMaxSize()
+                            .background(MaterialTheme.colorScheme.background)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                showSplash = false
+                            }
+                ) {
+                    WingedVictory()
+                }
+                LaunchedEffect(Unit) {
+                    kotlinx.coroutines.delay(2800)
+                    showSplash = false
+                }
             }
         }
-}
     }
 }
 
@@ -552,31 +617,35 @@ private fun androidx.compose.foundation.lazy.LazyListScope.communitySection(
     }
 
     items(items = items, key = { it.key() }) { entry ->
-        when (entry) {
-            is FeedItem.Commit ->
-                CommitRow(
-                    commit = entry.commit,
-                    isFirst = entry.isFirst,
-                    isLast = entry.isLast,
-                    onOpenCommit = onOpenCommit,
-                    onOpenPullRequest = onOpenPullRequest,
-                    onFilterAuthor = onToggleAuthor,
-                )
-            is FeedItem.Gap ->
-                GapRow(
-                    days = entry.days,
-                    heightDp = FeedLayout.railHeightDp(entry.days),
-                    showLabel = entry.days >= FeedLayout.QUIET_THRESHOLD_DAYS,
-                )
-            is FeedItem.InstalledMarker ->
-                InstalledMarkerRow(
-                    versionCode = entry.versionCode,
-                    commitsAhead = entry.commitsAhead,
-                    aheadOfMaster = entry.aheadOfMaster,
-                )
-            is FeedItem.MonthMarker ->
-                MonthMarkerRow(entry.month, entry.year, entry.commits, entry.people)
-            is FeedItem.Bots -> BotBundle(count = entry.count, commits = entry.commits)
+        // Reserve right-edge clearance so commit titles and badges never collide with the
+        // bottom-right ScrollControls buttons while scrolling through the activity rail.
+        Box(modifier = Modifier.fillMaxWidth().padding(end = 40.dp)) {
+            when (entry) {
+                is FeedItem.Commit ->
+                    CommitRow(
+                        commit = entry.commit,
+                        isFirst = entry.isFirst,
+                        isLast = entry.isLast,
+                        onOpenCommit = onOpenCommit,
+                        onOpenPullRequest = onOpenPullRequest,
+                        onFilterAuthor = onToggleAuthor,
+                    )
+                is FeedItem.Gap ->
+                    GapRow(
+                        days = entry.days,
+                        heightDp = FeedLayout.railHeightDp(entry.days),
+                        showLabel = entry.days >= FeedLayout.QUIET_THRESHOLD_DAYS,
+                    )
+                is FeedItem.InstalledMarker ->
+                    InstalledMarkerRow(
+                        versionCode = entry.versionCode,
+                        commitsAhead = entry.commitsAhead,
+                        aheadOfMaster = entry.aheadOfMaster,
+                    )
+                is FeedItem.MonthMarker ->
+                    MonthMarkerRow(entry.month, entry.year, entry.commits, entry.people)
+                is FeedItem.Bots -> BotBundle(count = entry.count, commits = entry.commits)
+            }
         }
     }
 
@@ -838,7 +907,7 @@ private fun AuthorFilterBar(
                 InputChip(
                     selected = true,
                     onClick = { onRemove(login) },
-                    label = { Text(login, maxLines = 1) },
+                    label = { Text(login, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     trailingIcon = {
                         Icon(
                             Icons.Rounded.Close,
@@ -952,8 +1021,10 @@ private fun ContributorRow(
                     text = person.login,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
                     text = person.commits.toString(),

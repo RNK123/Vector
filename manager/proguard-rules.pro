@@ -20,8 +20,8 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
-# Gson models are constructed reflectively from field names.
--keepclassmembers class org.matrix.vector.manager.data.model.** { <fields>; }
+# Gson models live in :manager-ui (org.matrix.vector.ui.store) and carry their own
+# consumer-rules.pro; nothing under org.matrix.vector.manager.data.model uses Gson.
 
 # An enum's constants are reached reflectively: Enum.valueOf asks the class for its values()
 # method by name. Kotlin no longer calls that method itself — `entries` compiles to its own

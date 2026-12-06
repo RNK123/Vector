@@ -11,6 +11,9 @@
     <string name="logs_filter">Saring menurut tingkat dan tag</string>
     <string name="logs_filter_levels">Tingkat</string>
     <string name="logs_filter_tags">Tag</string>
+    <string name="logs_filter_writers">Aplikasi</string>
+    <string name="logs_filter_none">Tidak ada lagi yang bisa disaring</string>
+    <string name="logs_filter_clear_writer">Hapus filter aplikasi</string>
     <string name="logs_filter_clear">Hapus saringan</string>
     <string name="logs_filter_scanning">Membaca seluruh berkas agar saringan bisa melihat melampaui apa yang ada di layar.</string>
 

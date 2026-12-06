@@ -10,12 +10,6 @@
     <string name="nav_logs">יומנים</string>
 
     <string name="panels_done">סיום</string>
-    <string name="panels_hide">הסתרת %1$s</string>
-    <string name="panels_show">הצגת %1$s</string>
-    <string name="panels_move_earlier">העברה קדימה</string>
-    <string name="panels_move_later">העברה אחורה</string>
-    <string name="panels_ball_open">פתיחת הניווט</string>
-    <string name="panels_ball_close">סגירת הניווט</string>
 
     <string name="status_active">פעיל</string>
     <string name="status_degraded">דורש בדיקה</string>
@@ -120,11 +114,9 @@
     <string name="modules_restore_done">שוחזרו %1$d מודולים, %2$d דולגו כי אינם מותקנים כאן.</string>
     <string name="modules_restore_failed">לא ניתן היה לקרוא את הגיבוי הזה.</string>
     <string name="modules_search_hint">חיפוש מודולים</string>
-    <string name="modules_clear_search">ניקוי החיפוש</string>
     <string name="modules_filter">סינון</string>
     <string name="modules_section_active">פועלים</string>
     <string name="modules_section_inactive">לא פועלים</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">הפועלים קודם</string>
     <string name="modules_sort_name">לפי שם</string>
     <string name="modules_sort_recent">עודכנו לאחרונה</string>
@@ -187,6 +179,8 @@
     <string name="scope_pending">%1$d להוספה, %2$d להסרה</string>
     <string name="scope_apply">החלה</string>
     <string name="scope_discard">ביטול</string>
+    <string name="scope_discard_title">לבטל את השינויים?</string>
+    <string name="scope_discard_body">שינויי ההיקף שלך לא הוחלו. יציאה כעת תבטל אותם.</string>
     <string name="scope_applied">התחום הוחל.</string>
     <string name="scope_apply_failed">המסגרת דחתה את התחום החדש.</string>
     <string name="scope_toggle_failed">המסגרת דחתה את השינוי הזה.</string>
@@ -215,8 +209,6 @@
 
     <string name="appearance_color">צבע</string>
     <string name="appearance_custom_color">בחירת צבע</string>
-    <string name="modules_expand">הצגת התיאור המלא</string>
-    <string name="modules_collapse">הצגה מצומצמת</string>
     <string name="action_optimize_summary">מהדר מחדש את האפליקציה כדי ש-ART יפסיק לשלב בקוד את המתודות שהמודול צריך להתחבר אליהן</string>
     <string name="modules_scope_framework">מתחבר למסגרת המערכת</string>
     <string name="scope_origin_locked">נקבע על ידי המודול</string>
@@ -283,10 +275,7 @@
     <string name="report_root_refused">‏root נדחה. אשרו את Vector במנהל ה-root שלכם ונסו שוב%1$s</string>
     <string name="home_custom_build">גרסה עצמאית — מקדימה את master</string>
     <string name="language_title">שפה</string>
-    <string name="language_system">ברירת המחדל של המערכת</string>
-    <string name="language_system_summary">לפי השפה שמוגדרת בטלפון</string>
 
-    <string name="language_help_short">תרגום</string>
     <string name="language_help">עזרו לתרגם את Vector</string>
 
     <string name="update_title">עדכון המסגרת</string>
@@ -304,6 +293,8 @@
     <string name="update_no_root">לא נמצא שום מימוש הרשאות root, ולכן אין דרך להתקין.</string>
     <string name="update_root_multiple">נמצאו שני מימושי root. ‏Vector לא ינחש איזה מהם מנהל את המודול.</string>
     <string name="update_failed_start">לא ניתן היה להפעיל את תוכנית ההתקנה.</string>
+    <string name="update_download_failed">ההורדה נכשלה: %1$s</string>
+    <string name="update_daemon_refused">השירות דחה את ההתקנה: %1$s</string>
     <string name="update_failed_download">לא ניתן היה להוריד את העדכון.</string>
     <string name="update_failed_exit">תוכנית ההתקנה נכשלה (קוד %1$d).</string>
     <string name="scope_framework_shared">תהליך אחד שכל המשתמשים חולקים, ולכן זה משפיע על כל המכשיר</string>
@@ -405,13 +396,6 @@
     <string name="crash_when_value">%1$s ב־%2$s</string>
     <string name="crash_open_trace">הצגת המעקב</string>
     <string name="crash_trace">קריסה</string>
-    <string name="crash_caused_by">נגרם על ידי</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">מסגרת אחת נוספת, זהה לאלה שלמעלה</item>
-        <item quantity="two">שתי מסגרות נוספות, זהות לאלה שלמעלה</item>
-        <item quantity="many">%1$d מסגרות נוספות, זהות לאלה שלמעלה</item>
-        <item quantity="other">%1$d מסגרות נוספות, זהות לאלה שלמעלה</item>
-    </plurals>
     <string name="crash_unreadable">לא הצלחנו לקרוא את הקריסה הזאת. העתיקו אותה וצרפו אותה לדיווח כמות שהיא.</string>
     <string name="force_launcher_icons">למנוע מאפליקציות להסתיר את הסמל שלהן במסך הבית</string>
     <string name="force_launcher_icons_summary">החל מ-Android 10, אפליקציה שמסתירה את סמל מסך הבית שלה מקבלת סמל חלופי שפותח את פרטי האפליקציה שלה. כבו את האפשרות הזאת כדי לתת לה להישאר מוסתרת — ייתכן שאפליקציית מסך הבית תתעדכן רק לאחר הפעלה מחדש. אפליקציות שמעולם לא היה להן סמל במסך הבית, ובהן רוב המודולים, אינן מושפעות.</string>

@@ -14,8 +14,10 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -23,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
+import java.util.Locale
 
 /**
  * Repository-supplied HTML — a README, or a release's notes — rendered inside the shared store UI.
@@ -90,14 +93,18 @@ private fun HtmlPane(
     val colors = MaterialTheme.colorScheme
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
+    val currentOnOpenUrl by rememberUpdatedState(onOpenUrl)
+    val currentFetchSubresource by rememberUpdatedState(fetchSubresource)
+
+    // Built once per `key(dark)` lifetime, matching AndroidView's factory lifecycle so a
+    // non-memoized lambda passed by the caller never creates and orphans a second WebView.
     // A WebView reads prefers-color-scheme from the configuration of the context it was built
     // with. The stylesheet below covers our own markup, but a README using <picture> with a
     // dark-mode <source> picks its image from this. The host's context may also be what decides
     // whether the pane may fetch anything at all.
-    val themedContext = remember(dark, contextForWebView) { contextForWebView?.invoke(context, dark) ?: context }
-
     val webView =
-        remember(themedContext, fetchSubresource) {
+        remember {
+            val themedContext = contextForWebView?.invoke(context, dark) ?: context
             WebView(themedContext).apply {
                 layoutParams =
                     ViewGroup.LayoutParams(
@@ -116,9 +123,9 @@ private fun HtmlPane(
                             request: WebResourceRequest,
                         ): Boolean {
                             val target = request.url ?: return true
-                            val scheme = target.scheme?.lowercase()
+                            val scheme = target.scheme?.lowercase(Locale.ROOT)
                             if (scheme == "http" || scheme == "https") {
-                                onOpenUrl(target.toString())
+                                currentOnOpenUrl(target.toString())
                                 return true
                             }
                             // An in-page anchor resolves against about:blank; a table of contents
@@ -135,14 +142,30 @@ private fun HtmlPane(
                         override fun shouldInterceptRequest(
                             view: WebView,
                             request: WebResourceRequest,
-                        ): WebResourceResponse? = fetchSubresource?.invoke(request)
+                        ): WebResourceResponse? = currentFetchSubresource?.invoke(request)
                     }
             }
         }
 
     // Keyed on the colours themselves rather than on the ColorScheme instance: the scheme is not
     // guaranteed to compare equal across recompositions, and a false miss here reloads the page.
-    val palette = remember(colors) { Palette(colors) }
+    val onSurface = colors.onSurface
+    val onSurfaceVariant = colors.onSurfaceVariant
+    val primary = colors.primary
+    val surfaceContainerHigh = colors.surfaceContainerHigh
+    val outlineVariant = colors.outlineVariant
+    val surface = colors.surface
+    val palette =
+        remember(
+            onSurface,
+            onSurfaceVariant,
+            primary,
+            surfaceContainerHigh,
+            outlineVariant,
+            surface,
+        ) {
+            Palette(colors)
+        }
     val document = remember(html, rtl, palette) { document(html, palette, rtl) }
 
     // Loaded from an effect rather than from AndroidView's `update`, which runs on every
@@ -166,7 +189,7 @@ private fun HtmlPane(
 
 private fun Color.isDark(): Boolean = (0.299f * red + 0.587f * green + 0.114f * blue) < 0.5f
 
-private fun Color.css(): String = "#%06X".format(toArgb() and 0xFFFFFF)
+private fun Color.css(): String = String.format(Locale.ROOT, "#%06X", toArgb() and 0xFFFFFF)
 
 /** The five colours the stylesheet needs, as a value that compares by content. */
 private data class Palette(

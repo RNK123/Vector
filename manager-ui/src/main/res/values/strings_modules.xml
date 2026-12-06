@@ -3,5 +3,5 @@
     <string name="modules_expand">Show the full description</string>
     <string name="modules_collapse">Show less</string>
     <!-- The overflow beyond the icons a reach cluster shows: "+3". Locale-invariant. -->
-    <string name="modules_scope_more">+%1$d</string>
+    <string name="modules_scope_more" translatable="false">+%1$d</string>
 </resources>

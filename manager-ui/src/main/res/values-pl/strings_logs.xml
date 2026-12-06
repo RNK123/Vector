@@ -17,6 +17,9 @@
     <string name="logs_filter">Filtruj według poziomu i tagu</string>
     <string name="logs_filter_levels">Poziom</string>
     <string name="logs_filter_tags">Tag</string>
+    <string name="logs_filter_writers">Aplikacja</string>
+    <string name="logs_filter_none">Nie ma już czego zawężać</string>
+    <string name="logs_filter_clear_writer">Wyczyść filtr aplikacji</string>
     <string name="logs_filter_clear">Wyczyść filtr</string>
     <string name="logs_filter_scanning">Odczytywanie całego pliku, aby filtr mógł zobaczyć także to, co znajduje się poza ekranem.</string>
     <!-- The counter under the search field -->

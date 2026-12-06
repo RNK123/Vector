@@ -17,13 +17,19 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.matrix.vector.manager.R
 import org.matrix.vector.ui.R as UiR
 import org.matrix.vector.manager.data.log.CrashRecorder
@@ -49,7 +55,12 @@ import org.matrix.vector.ui.show
 @Composable
 fun CrashTraceScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current
-    val report = remember { CrashRecorder.newest(context) }
+    var report by remember { mutableStateOf<CrashReport?>(null) }
+    var loaded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        report = withContext(Dispatchers.IO) { CrashRecorder.newest(context) }
+        loaded = true
+    }
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val copied = stringResource(UiR.string.copied)
@@ -76,8 +87,14 @@ fun CrashTraceScreen(onNavigateBack: () -> Unit) {
                     // getting off the device by hand.
                     IconButton(
                         onClick = {
-                            copyToClipboard(context, CrashRecorder.read(context).orEmpty(), BuildConfig.MANAGER_PACKAGE_NAME)
-                            scope.launch { snackbars.show(copied, SnackbarTone.Success) }
+                            scope.launch {
+                                val raw =
+                                    withContext(Dispatchers.IO) {
+                                        CrashRecorder.read(context).orEmpty()
+                                    }
+                                copyToClipboard(context, raw, BuildConfig.MANAGER_PACKAGE_NAME)
+                                snackbars.show(copied, SnackbarTone.Success)
+                            }
                         }
                     ) {
                         Icon(
@@ -89,7 +106,9 @@ fun CrashTraceScreen(onNavigateBack: () -> Unit) {
             )
         },
     ) { padding ->
-        if (report == null || report.sections.isEmpty()) {
+        if (!loaded) return@Scaffold
+        val current = report
+        if (current == null || current.sections.isEmpty()) {
             Text(
                 stringResource(R.string.crash_unreadable),
                 modifier = Modifier.padding(padding).padding(20.dp),
@@ -105,18 +124,18 @@ fun CrashTraceScreen(onNavigateBack: () -> Unit) {
         ) {
             item(key = "when") {
                 Text(
-                    crashWhen(report),
+                    crashWhen(current),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    report.build,
+                    current.build,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
             }
-            stackTraceItems(report.sections) { frame ->
+            stackTraceItems(current.sections) { frame ->
                 copyToClipboard(context, frame.line, BuildConfig.MANAGER_PACKAGE_NAME)
                 scope.launch { snackbars.show(frameCopied, SnackbarTone.Success) }
             }

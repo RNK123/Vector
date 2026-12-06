@@ -11,6 +11,9 @@
     <string name="logs_filter">Фільтр за рівнем і теґом</string>
     <string name="logs_filter_levels">Рівень</string>
     <string name="logs_filter_tags">Теґ</string>
+    <string name="logs_filter_writers">Додаток</string>
+    <string name="logs_filter_none">Немає чого більше звузити</string>
+    <string name="logs_filter_clear_writer">Очистити фільтр додатків</string>
     <string name="logs_filter_clear">Очистити фільтр</string>
     <string name="logs_filter_scanning">Читається весь файл, щоб фільтр бачив і те, чого немає на екрані.</string>
 

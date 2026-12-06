@@ -6,12 +6,6 @@
     <string name="nav_logs">Registros</string>
 
     <string name="panels_done">Concluído</string>
-    <string name="panels_hide">Ocultar %1$s</string>
-    <string name="panels_show">Mostrar %1$s</string>
-    <string name="panels_move_earlier">Mover para antes</string>
-    <string name="panels_move_later">Mover para depois</string>
-    <string name="panels_ball_open">Abrir a navegação</string>
-    <string name="panels_ball_close">Fechar a navegação</string>
 
     <string name="status_active">Ativo</string>
     <string name="status_degraded">Verificar</string>
@@ -106,11 +100,9 @@
     <string name="modules_restore_done">%1$d módulos restaurados, %2$d ignorados por não estarem instalados aqui.</string>
     <string name="modules_restore_failed">Não foi possível ler esse backup.</string>
     <string name="modules_search_hint">Buscar módulos</string>
-    <string name="modules_clear_search">Limpar a busca</string>
     <string name="modules_filter">Filtrar</string>
     <string name="modules_section_active">Em execução</string>
     <string name="modules_section_inactive">Parados</string>
-    <string name="modules_scope_more">+%1$d</string>
     <string name="modules_sort_enabled">Em execução primeiro</string>
     <string name="modules_sort_name">Por nome</string>
     <string name="modules_sort_recent">Atualizados recentemente</string>
@@ -171,6 +163,8 @@
     <string name="scope_pending">%1$d a adicionar, %2$d a remover</string>
     <string name="scope_apply">Aplicar</string>
     <string name="scope_discard">Descartar</string>
+    <string name="scope_discard_title">Descartar alterações?</string>
+    <string name="scope_discard_body">Suas alterações de escopo não foram aplicadas. Sair agora irá descartá-las.</string>
     <string name="scope_applied">Escopo aplicado.</string>
     <string name="scope_apply_failed">O framework recusou o novo escopo.</string>
     <string name="scope_toggle_failed">O framework recusou essa alteração.</string>
@@ -199,8 +193,6 @@
 
     <string name="appearance_color">Cor</string>
     <string name="appearance_custom_color">Escolher uma cor</string>
-    <string name="modules_expand">Mostrar a descrição completa</string>
-    <string name="modules_collapse">Mostrar menos</string>
     <string name="action_optimize_summary">Recompila o app para que o ART pare de fazer inlining dos métodos em que um módulo precisa dar hook</string>
     <string name="modules_scope_framework">Dá hook no framework do sistema</string>
     <string name="scope_origin_locked">Fixado pelo módulo</string>
@@ -259,10 +251,7 @@
     <string name="report_root_refused">Root recusado. Autorize o Vector no seu gerenciador de root e tente de novo%1$s</string>
     <string name="home_custom_build">Versão própria — à frente da master</string>
     <string name="language_title">Idioma</string>
-    <string name="language_system">Padrão do sistema</string>
-    <string name="language_system_summary">Seguir o idioma configurado no telefone</string>
 
-    <string name="language_help_short">Traduzir</string>
     <string name="language_help">Ajude a traduzir o Vector</string>
 
     <string name="update_title">Atualização do framework</string>
@@ -280,6 +269,8 @@
     <string name="update_no_root">Nenhuma implementação de root foi encontrada, então não há como gravar nada.</string>
     <string name="update_root_multiple">Foram encontradas duas implementações de root. O Vector não vai adivinhar qual delas cuida do módulo.</string>
     <string name="update_failed_start">Não foi possível iniciar o instalador.</string>
+    <string name="update_download_failed">Falha no download: %1$s</string>
+    <string name="update_daemon_refused">O daemon recusou a instalação: %1$s</string>
     <string name="update_failed_download">Não foi possível baixar a atualização.</string>
     <string name="update_failed_exit">O instalador falhou (código %1$d).</string>
     <string name="scope_framework_shared">Um único processo compartilhado por todos os usuários: isso afeta o aparelho inteiro</string>
@@ -381,11 +372,6 @@
     <string name="crash_when_value">%1$s em %2$s</string>
     <string name="crash_open_trace">Ver o rastreamento</string>
     <string name="crash_trace">Falha</string>
-    <string name="crash_caused_by">Causado por</string>
-    <plurals name="crash_frames_elided">
-        <item quantity="one">mais %1$d quadro, igual aos de cima</item>
-        <item quantity="other">mais %1$d quadros, iguais aos de cima</item>
-    </plurals>
     <string name="crash_unreadable">Não foi possível ler esta falha. Copie e anexe ao relato como está.</string>
     <string name="force_launcher_icons">Impedir que apps escondam o ícone do launcher</string>
     <string name="force_launcher_icons_summary">Desde o Android 10, um app que esconde o próprio ícone do launcher recebe um de volta, que abre a página de informações do app. Desligue isto para deixá-lo continuar escondido — seu launcher pode seguir mostrando a lista antiga até reiniciar. Apps que nunca tiveram ícone no launcher, incluindo a maioria dos módulos, não são afetados.</string>
