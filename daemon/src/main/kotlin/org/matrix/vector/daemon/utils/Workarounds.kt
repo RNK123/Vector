@@ -9,7 +9,6 @@ import android.content.pm.UserInfo
 import android.os.Build
 import android.os.IUserManager
 import android.util.Log
-import java.lang.ClassNotFoundException
 import org.matrix.vector.daemon.system.*
 
 private const val TAG = "VectorWorkarounds"
@@ -125,7 +124,7 @@ fun applySqliteHelperWorkaround() {
       .onFailure { Log.v(TAG, "SQLiteGlobal workaround not applied: ${it.message}") }
 
   // Fix AOSP Settings.Global dependency (API 28+ but not recent Android versions)
-  if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
     runCatching {
           val walClass = Class.forName("android.database.sqlite.SQLiteCompatibilityWalFlags")
 

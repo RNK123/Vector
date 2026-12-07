@@ -74,7 +74,12 @@ fun Context.packageEventsFlow(): Flow<PackageEvent> = callbackFlow {
             addDataScheme("package")
         }
 
-    registerReceiver(receiver, filter)
+    ContextCompat.registerReceiver(
+        this@packageEventsFlow,
+        receiver,
+        filter,
+        ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
 
     awaitClose { unregisterReceiver(receiver) }
 }

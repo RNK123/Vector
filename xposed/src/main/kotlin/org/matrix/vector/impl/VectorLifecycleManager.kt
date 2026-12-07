@@ -100,10 +100,7 @@ object VectorLifecycleManager {
             }
 
         activeModules.forEach { module ->
-            runCatching {
-                    Log.d(TAG, "dispatchPackageReady $param")
-                    module.onPackageReady(param)
-                }
+            runCatching { module.onPackageReady(param) }
                 .onFailure {
                     Log.e(
                         TAG,

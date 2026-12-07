@@ -4,7 +4,7 @@ SKIPUNZIP=1
 # Utils functions to extract and verify installation package
 
 TMPDIR_FOR_VERIFY="$TMPDIR/.vunzip"
-mkdir "$TMPDIR_FOR_VERIFY"
+mkdir -p "$TMPDIR_FOR_VERIFY"
 
 abort_verify() {
   ui_print "*********************************************************"
@@ -34,10 +34,10 @@ extract() {
   fi
 
   # Extract the file and its hash
-  unzip $opts "$zip" "$file" -d "$dir" >/dev/null 2>&1
+  unzip "$opts" "$zip" "$file" -d "$dir" >/dev/null 2>&1
   [ -f "$file_path" ] || abort_verify "Extracted $file does not exist"
 
-  unzip $opts "$zip" "$file.sha256" -d "${TMPDIR_FOR_VERIFY}" >/dev/null 2>&1
+  unzip "$opts" "$zip" "$file.sha256" -d "${TMPDIR_FOR_VERIFY}" >/dev/null 2>&1
   [ -f "$hash_path" ] || abort_verify "Hash file $file.sha256 does not exist"
 
   # Read the expected hash and verify it
@@ -45,7 +45,7 @@ extract() {
   read -r expected_hash < "$hash_path"
   expected_hash="${expected_hash%% *}" # Strip anything after the actual hash string
 
-  if ! echo "$expected_hash  $file_path" | sha256sum -c -s -; then
+  if ! printf '%s  %s\n' "$expected_hash" "$file_path" | sha256sum -c -s -; then
     abort_verify "Failed to verify $file"
   fi
 
@@ -119,10 +119,11 @@ if [ "$API" -ge 29 ]; then
 
     ui_print "- Patching binaries for anti-detection"
     DEV_PATH=$(tr -dc 'a-z0-9' </dev/urandom | head -c 32)
+    [ "${#DEV_PATH}" -eq 32 ] || abort "! Failed to generate random socket name"
     # Patch only if the file successfully exists
     [ -f "$MODPATH/daemon.apk" ] && sed -i "s/5291374ceda0aef7c5d86cd2a4f6a3ac/$DEV_PATH/g" "$MODPATH/daemon.apk"
-    [ -f "$MODPATH/bin/dex2oat32" ] && sed -i "s/5291374ceda0aef7c5d86cd2a4f6a3ac/$DEV_PATH/" "$MODPATH/bin/dex2oat32"
-    [ -f "$MODPATH/bin/dex2oat64" ] && sed -i "s/5291374ceda0aef7c5d86cd2a4f6a3ac/$DEV_PATH/" "$MODPATH/bin/dex2oat64"
+    [ -f "$MODPATH/bin/dex2oat32" ] && sed -i "s/5291374ceda0aef7c5d86cd2a4f6a3ac/$DEV_PATH/g" "$MODPATH/bin/dex2oat32"
+    [ -f "$MODPATH/bin/dex2oat64" ] && sed -i "s/5291374ceda0aef7c5d86cd2a4f6a3ac/$DEV_PATH/g" "$MODPATH/bin/dex2oat64"
 else
     extract "$ZIPFILE" 'system.prop' "$MODPATH"
 fi

@@ -1,13 +1,11 @@
 package org.matrix.vector.manager.ui.screens.modules
 
 import org.matrix.vector.ui.REACH_ICON_SIZE
-import org.matrix.vector.ui.UpdatableVersion
 import org.matrix.vector.ui.ModuleRow as SharedModuleRow
 import org.matrix.vector.ui.ApiBadge as SharedApiBadge
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Extension
@@ -36,8 +33,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -45,12 +40,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,7 +57,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,7 +72,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -125,6 +115,7 @@ import org.matrix.vector.ui.locale.currentLocale
 import org.matrix.vector.ui.theme.Mono
 import androidx.compose.material3.Surface
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 
 class ModulesViewModelFactory : ViewModelProvider.Factory {
@@ -149,7 +140,6 @@ class ModulesViewModelFactory : ViewModelProvider.Factory {
  * Each row also carries the module's **reach**: which apps it is scoped to, as icons. That is the
  * fact behind most trips into the scope editor, so showing it here saves the trip.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModulesScreen(
     onModuleClick: (packageName: String, userId: Int) -> Unit,
@@ -186,6 +176,7 @@ fun ModulesScreen(
      * The three outcomes stay separate — what changed, what was already so, and what refused — so
      * that a run where nothing needed doing says so rather than claiming work it did not do.
      */
+    val resources = LocalResources.current
     fun batchResult(
         doneRes: Int,
         alreadyRes: Int,
@@ -194,18 +185,18 @@ fun ModulesScreen(
     ): Pair<String, SnackbarTone> {
         val (changed, already, failed) = outcome
         if (failed > 0) {
-            return context.getString(
+            return resources.getString(
                 R.string.modules_batch_partial,
                 "$changed/${changed + failed}",
             ) to SnackbarTone.Failure
         }
         if (changed == 0 && already > 0) {
-            return context.resources.getQuantityString(allAlreadyRes, already, already) to
+            return resources.getQuantityString(allAlreadyRes, already, already) to
                 SnackbarTone.Neutral
         }
-        val done = context.resources.getQuantityString(doneRes, changed, changed)
+        val done = resources.getQuantityString(doneRes, changed, changed)
         if (already == 0) return done to SnackbarTone.Success
-        val alreadySaid = context.resources.getQuantityString(alreadyRes, already, already)
+        val alreadySaid = resources.getQuantityString(alreadyRes, already, already)
         return "$done  ·  $alreadySaid" to SnackbarTone.Success
     }
 
@@ -217,8 +208,8 @@ fun ModulesScreen(
     // than once — that it started, and how it ended.
     fun report(result: PackageActionResult) {
         val text =
-            result.argument?.let { context.getString(result.messageRes, it) }
-                ?: context.getString(result.messageRes)
+            result.argument?.let { resources.getString(result.messageRes, it) }
+                ?: resources.getString(result.messageRes)
         scope.launch { snackbars.show(text, result.tone) }
     }
     val backedUp = stringResource(R.string.modules_backup_done)
@@ -1147,7 +1138,6 @@ private fun UpdateLine(
  * — it is also the only way to find what you muted six months ago without going through the store
  * one module at a time.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModuleUpdatesSheet(
     entries: Map<String, StoreEntry>,
@@ -1270,16 +1260,16 @@ private fun ModuleUpdatesSheet(
                     enabled = chosen.isNotEmpty(),
                     onClick = {
                         onStart(
-                            rows
-                                .filter { it.entry.module.name in chosen && it.asset != null }
-                                .map {
-                                    ModuleUpdateQueue.Item(
-                                        packageName = it.entry.module.name,
-                                        title = it.entry.module.title,
-                                        asset = it.asset!!,
-                                        release = it.release,
-                                    )
-                                }
+                            rows.mapNotNull {
+                                val asset = it.asset ?: return@mapNotNull null
+                                if (it.entry.module.name !in chosen) return@mapNotNull null
+                                ModuleUpdateQueue.Item(
+                                    packageName = it.entry.module.name,
+                                    title = it.entry.module.title,
+                                    asset = asset,
+                                    release = it.release,
+                                )
+                            }
                         )
                         onDismiss()
                     },

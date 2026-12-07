@@ -29,10 +29,10 @@ constexpr int LAST_APP_ZYGOTE_ISOLATED_UID = 98999;
 // UID for the process responsible for creating shared RELRO files.
 constexpr int SHARED_RELRO_UID = 1037;
 
-// Android uses this to separate users. UID = AppID + UserID * 10000.
+// Android uses this to separate users. UID = AppID + UserID * 100000.
 constexpr int PER_USER_RANGE = 100000;
 
-// Defined via CMake generated marcos
+// Defined via CMake generated macros
 constexpr uid_t kHostPackageUid = INJECTED_PACKAGE_UID;
 const char *const kHostPackageName = INJECTED_PACKAGE_NAME;
 const char *const kManagerPackageName = MANAGER_PACKAGE_NAME;
@@ -43,15 +43,15 @@ enum RuntimeFlags : uint32_t {
     LATE_INJECT = 1 << 30,
 };
 
-// A simply ConfigBridge implemnetation holding obfuscation maps in memory
+// A simple ConfigBridge implementation holding obfuscation maps in memory
 using obfuscation_map_t = std::map<std::string, std::string>;
 class ConfigImpl : public ConfigBridge {
 public:
     inline static void Init() { instance_ = std::make_unique<ConfigImpl>(); }
 
-    virtual obfuscation_map_t &obfuscation_map() override { return obfuscation_map_; }
+    obfuscation_map_t &obfuscation_map() override { return obfuscation_map_; }
 
-    virtual void obfuscation_map(obfuscation_map_t m) override { obfuscation_map_ = std::move(m); }
+    void obfuscation_map(obfuscation_map_t m) override { obfuscation_map_ = std::move(m); }
 
 private:
     ConfigImpl() = default;
@@ -123,9 +123,15 @@ private:
             },
         .inline_unhooker = [](auto target) { return UnhookInline(target) == 0; },
         .art_symbol_resolver =
-            [](auto symbol) { return ElfSymbolCache::GetArt()->getSymbAddress(symbol); },
+            [](auto symbol) -> void * {
+                auto *art = ElfSymbolCache::GetArt();
+                return art ? art->getSymbAddress(symbol) : nullptr;
+            },
         .art_symbol_prefix_resolver =
-            [](auto symbol) { return ElfSymbolCache::GetArt()->getSymbPrefixFirstAddress(symbol); },
+            [](auto symbol) -> void * {
+                auto *art = ElfSymbolCache::GetArt();
+                return art ? art->getSymbPrefixFirstAddress(symbol) : nullptr;
+            },
         .generated_class_name = "Vector_",
         .generated_source_name = "Dobby",
     };
@@ -158,11 +164,6 @@ void VectorModule::LoadDex(JNIEnv *env, PreloadedDex &&dex) {
     }
 
     // Create a Java ByteBuffer wrapping our in-memory DEX data.
-    auto byte_buffer_class = lsplant::JNI_FindClass(env, "java/nio/ByteBuffer");
-    if (!byte_buffer_class) {
-        LOGE("Failed to find java.nio.ByteBuffer");
-        return;
-    }
     auto dex_buffer =
         lsplant::ScopedLocalRef(env, env->NewDirectByteBuffer(dex.data(), dex.size()));
     if (!dex_buffer) {
@@ -204,9 +205,18 @@ void VectorModule::SetupEntryClass(JNIEnv *env) {
     }
 
     // Use the obfuscation map from the config to get the real class name.
-    const auto &obfs_map = ConfigBridge::GetInstance()->obfuscation_map();
-    std::string entry_class_name;
-    entry_class_name = obfs_map.at("org.matrix.vector.core.") + "Main";
+    auto *bridge = ConfigBridge::GetInstance();
+    if (!bridge) {
+        LOGE("Cannot setup entry class: ConfigBridge is null.");
+        return;
+    }
+    const auto &obfs_map = bridge->obfuscation_map();
+    auto it = obfs_map.find("org.matrix.vector.core.");
+    if (it == obfs_map.end()) {
+        LOGE("Cannot setup entry class: obfuscation map missing 'org.matrix.vector.core.'.");
+        return;
+    }
+    std::string entry_class_name = it->second + "Main";
 
     // We must find the class through our custom ClassLoader.
     auto entry_class = this->FindClassFromLoader(env, inject_class_loader_, entry_class_name);
@@ -224,7 +234,7 @@ void VectorModule::onLoad(zygisk::Api *api, JNIEnv *env) {
     this->api_ = api;
     this->env_ = env;
 
-    // Create two singlton instances for classes Context and ConfigBridge
+    // Create two singleton instances for classes Context and ConfigBridge
     instance_.reset(this);
     ConfigImpl::Init();
     LOGD("Vector Zygisk module loaded");
@@ -245,17 +255,21 @@ void VectorModule::preAppSpecialize(zygisk::AppSpecializeArgs *args) {
             is_manager_app_ = true;
 
             // Add GID_INET to the GID list.
-            int original_gids_count = env_->GetArrayLength(args->gids);
+            int original_gids_count = args->gids ? env_->GetArrayLength(args->gids) : 0;
             jintArray new_gids = env_->NewIntArray(original_gids_count + 1);
-            if (env_->ExceptionCheck()) {
+            if (env_->ExceptionCheck() || !new_gids) {
                 LOGE("Failed to create new GID array for manager.");
                 env_->ExceptionClear();  // Clear exception to prevent a crash.
                 return;
             }
 
-            jint *gids_array = env_->GetIntArrayElements(args->gids, nullptr);
-            env_->SetIntArrayRegion(new_gids, 0, original_gids_count, gids_array);
-            env_->ReleaseIntArrayElements(args->gids, gids_array, JNI_ABORT);
+            if (args->gids && original_gids_count > 0) {
+                jint *gids_array = env_->GetIntArrayElements(args->gids, nullptr);
+                if (gids_array) {
+                    env_->SetIntArrayRegion(new_gids, 0, original_gids_count, gids_array);
+                    env_->ReleaseIntArrayElements(args->gids, gids_array, JNI_ABORT);
+                }
+            }
 
             jint inet_gid = GID_INET;
             env_->SetIntArrayRegion(new_gids, original_gids_count, 1, &inet_gid);
@@ -270,7 +284,7 @@ void VectorModule::preAppSpecialize(zygisk::AppSpecializeArgs *args) {
             // belong to. So overwrite the first entry of the original array as well, to make
             // containsInetGid() see the INET group. Dropping this slot is harmless: the array
             // has no further use once specialization is done.
-            if (original_gids_count > 0) {
+            if (args->gids && original_gids_count > 0) {
                 env_->SetIntArrayRegion(args->gids, 0, 1, &inet_gid);
             }
 
@@ -363,7 +377,7 @@ void VectorModule::postAppSpecialize(const zygisk::AppSpecializeArgs *args) {
     // Hand off control to the Java side of the framework.
     bool entered = this->FindAndCall(
         env_, "forkCommon", "(ZZLjava/lang/String;Ljava/lang/String;Landroid/os/IBinder;)V",
-        JNI_FALSE, JNI_FALSE, args->nice_name, args->app_data_dir, binder.get(), is_manager_app_);
+        JNI_FALSE, JNI_FALSE, args->nice_name, args->app_data_dir, binder.get());
 
     if (entered) {
         LOGV("Injected Vector framework into '{}'.", nice_name_str.get());
@@ -462,8 +476,7 @@ void VectorModule::postServerSpecialize(const zygisk::ServerSpecializeArgs *args
     auto system_name = lsplant::ScopedLocalRef(env_, env_->NewStringUTF("system"));
     bool entered = this->FindAndCall(
         env_, "forkCommon", "(ZZLjava/lang/String;Ljava/lang/String;Landroid/os/IBinder;)V",
-        JNI_TRUE, is_late_inject, system_name.get(), nullptr, manager_binder.get(),
-        is_manager_app_);
+        JNI_TRUE, is_late_inject, system_name.get(), nullptr, manager_binder.get());
 
     if (entered) {
         LOGI("Injected Vector framework into system_server.");

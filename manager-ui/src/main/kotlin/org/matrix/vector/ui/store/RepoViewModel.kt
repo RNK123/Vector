@@ -67,7 +67,7 @@ enum class StoreChannel(val preference: String) {
  * stable release. [latestOn] names the highest code, so the first element here has to be that
  * release.
  */
-public fun OnlineModule.releasesOn(channel: StoreChannel): List<Release> {
+fun OnlineModule.releasesOn(channel: StoreChannel): List<Release> {
     val published = releases.orEmpty().filter { it.isDraft != true }
     if (channel == StoreChannel.Prerelease) {
         val beta = betaReleases.orEmpty().filter { it.isDraft != true }
@@ -87,7 +87,7 @@ public fun OnlineModule.releasesOn(channel: StoreChannel): List<Release> {
  * unconditionally. Advertising `latestBetaRelease` on its own would offer a reader whose newest
  * beta is older than their stable release a downgrade, and call it an update.
  */
-public fun OnlineModule.latestOn(channel: StoreChannel): RepoVersion? {
+fun OnlineModule.latestOn(channel: StoreChannel): RepoVersion? {
     val stable = RepoVersion.parse(latestRelease)
     val best =
         if (channel == StoreChannel.Stable) stable

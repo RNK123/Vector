@@ -1739,15 +1739,16 @@ public final class XposedHelpers {
 
     /*package*/
     static byte[] inputStreamToByteArray(InputStream is) throws IOException {
-        ByteArrayOutputStream buf = new ByteArrayOutputStream();
-        byte[] temp = new byte[1024];
-        int read;
+        try (InputStream stream = is) {
+            ByteArrayOutputStream buf = new ByteArrayOutputStream();
+            byte[] temp = new byte[1024];
+            int read;
 
-        while ((read = is.read(temp)) > 0) {
-            buf.write(temp, 0, read);
+            while ((read = stream.read(temp)) > 0) {
+                buf.write(temp, 0, read);
+            }
+            return buf.toByteArray();
         }
-        is.close();
-        return buf.toByteArray();
     }
 
     /**
@@ -1756,13 +1757,13 @@ public final class XposedHelpers {
     public static String getMD5Sum(String file) throws IOException {
         try {
             MessageDigest digest = MessageDigest.getInstance("MD5");
-            InputStream is = new FileInputStream(file);
-            byte[] buffer = new byte[8192];
-            int read;
-            while ((read = is.read(buffer)) > 0) {
-                digest.update(buffer, 0, read);
+            try (InputStream is = new FileInputStream(file)) {
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = is.read(buffer)) > 0) {
+                    digest.update(buffer, 0, read);
+                }
             }
-            is.close();
             byte[] md5sum = digest.digest();
             BigInteger bigInt = new BigInteger(1, md5sum);
             return bigInt.toString(16);

@@ -74,13 +74,6 @@
     </plurals>
 
     <string name="appearance_title">外観</string>
-    <string name="appearance_theme">テーマ</string>
-    <string name="appearance_theme_system">システムの設定に従う</string>
-    <string name="appearance_theme_light">ライト</string>
-    <string name="appearance_theme_dark">ダーク</string>
-    <string name="appearance_dynamic_color">壁紙から配色</string>
-    <string name="appearance_amoled">ダークテーマでピュアブラックを使用</string>
-    <string name="appearance_amoled_summary">OLED 画面での消費電力を抑えます。</string>
     <string name="egg_two_more">あと 2 回…</string>
     <string name="egg_one_more">あと 1 回…</string>
 
@@ -112,12 +105,6 @@
 
     <string name="web_open_external">ブラウザで表示</string>
 
-    <string name="settings_ambience">ヘッダーの表現</string>
-    <string name="ambience_snow">雪</string>
-    <string name="ambience_maze">迷路</string>
-    <string name="ambience_circuit">回路</string>
-    <string name="ambience_matrix">コードの雨</string>
-    <string name="ambience_none">静止</string>
 
     <string name="settings_navigation">ナビゲーション</string>
     <string name="settings_floating_nav">フローティングナビゲーション</string>
@@ -185,8 +172,6 @@
     <string name="back">戻る</string>
     <string name="retry">再試行</string>
 
-    <string name="appearance_color">色</string>
-    <string name="appearance_custom_color">色を選ぶ</string>
     <string name="action_optimize_summary">モジュールがフックする必要のあるメソッドを ART がインライン化しないように、アプリを再コンパイルします</string>
     <string name="modules_scope_framework">システムフレームワークをフック</string>
     <string name="scope_origin_locked">モジュールによって固定</string>

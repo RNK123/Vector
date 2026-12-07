@@ -25,7 +25,6 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +57,6 @@ import org.matrix.vector.ui.R
  * immediately, with no restart. Shared: the choice and the list come from the host's
  * [LocaleController].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LanguageSheet(
     controller: LocaleController,

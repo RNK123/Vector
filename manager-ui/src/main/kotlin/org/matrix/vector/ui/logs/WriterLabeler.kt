@@ -1,5 +1,7 @@
 package org.matrix.vector.ui.logs
 
+import org.matrix.vector.ui.module.PER_USER_RANGE
+
 import android.content.pm.PackageManager
 import java.util.concurrent.ConcurrentHashMap
 
@@ -59,9 +61,6 @@ class WriterLabeler(private val packageManager: PackageManager) {
         if (name.isEmpty() || uid < PER_USER_RANGE) name else "$name · u${uid / PER_USER_RANGE}"
 
     private companion object {
-        /** The platform's own spacing of uids per user; `UserHandle.PER_USER_RANGE` is not public. */
-        const val PER_USER_RANGE = 100_000
-
         /**
          * The fixed assignments a reader actually meets in a log.
          *

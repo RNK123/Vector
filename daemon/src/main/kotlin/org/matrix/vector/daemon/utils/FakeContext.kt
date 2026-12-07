@@ -18,8 +18,8 @@ class FakeContext(private val fakePackageName: String = "android") : ContextWrap
 
   companion object {
     @Volatile var nullProvider = false
-    private var systemAppInfo: ApplicationInfo? = null
-    private var fakeTheme: Resources.Theme? = null
+    @Volatile private var systemAppInfo: ApplicationInfo? = null
+    @Volatile private var fakeTheme: Resources.Theme? = null
   }
 
   override fun getPackageName(): String = fakePackageName
@@ -54,8 +54,8 @@ class FakeContext(private val fakePackageName: String = "android") : ContextWrap
   }
 
   override fun getTheme(): Resources.Theme {
-    if (fakeTheme == null) fakeTheme = resources.newTheme()
-    return fakeTheme!!
+    fakeTheme?.let { return it }
+    return resources.newTheme().also { fakeTheme = it }
   }
 
   override fun getResources(): Resources = FileSystem.resources
@@ -64,7 +64,7 @@ class FakeContext(private val fakePackageName: String = "android") : ContextWrap
   override fun getAttributionTag(): String? = null
 
   override fun getDatabasePath(name: String): File {
-    return java.io.File(name) // We pass absolute paths, so just return it directly
+    return File(name) // We pass absolute paths, so just return it directly
   }
 
   override fun openOrCreateDatabase(
@@ -78,7 +78,7 @@ class FakeContext(private val fakePackageName: String = "android") : ContextWrap
   override fun openOrCreateDatabase(
       name: String,
       mode: Int,
-      factory: CursorFactory,
+      factory: CursorFactory?,
       errorHandler: DatabaseErrorHandler?
   ): SQLiteDatabase {
     return SQLiteDatabase.openOrCreateDatabase(getDatabasePath(name).path, factory, errorHandler)

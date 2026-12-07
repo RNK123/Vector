@@ -74,13 +74,6 @@
     </plurals>
 
     <string name="appearance_title">Giao diện</string>
-    <string name="appearance_theme">Chủ đề</string>
-    <string name="appearance_theme_system">Theo hệ thống</string>
-    <string name="appearance_theme_light">Sáng</string>
-    <string name="appearance_theme_dark">Tối</string>
-    <string name="appearance_dynamic_color">Lấy màu từ hình nền</string>
-    <string name="appearance_amoled">Đen tuyền ở chủ đề tối</string>
-    <string name="appearance_amoled_summary">Tiết kiệm pin trên màn hình OLED.</string>
     <string name="egg_two_more">Hai lần nữa…</string>
     <string name="egg_one_more">Một lần nữa…</string>
 
@@ -112,12 +105,6 @@
 
     <string name="web_open_external">Mở bằng trình duyệt</string>
 
-    <string name="settings_ambience">Nền phần đầu</string>
-    <string name="ambience_snow">Tuyết</string>
-    <string name="ambience_maze">Mê cung</string>
-    <string name="ambience_circuit">Mạch điện</string>
-    <string name="ambience_matrix">Mưa mã</string>
-    <string name="ambience_none">Đứng yên</string>
 
     <string name="settings_navigation">Điều hướng</string>
     <string name="settings_floating_nav">Điều hướng nổi</string>
@@ -185,8 +172,6 @@
     <string name="back">Quay lại</string>
     <string name="retry">Thử lại</string>
 
-    <string name="appearance_color">Màu</string>
-    <string name="appearance_custom_color">Chọn một màu</string>
     <string name="action_optimize_summary">Biên dịch lại ứng dụng để ART thôi nội tuyến những phương thức mà mô-đun cần hook</string>
     <string name="modules_scope_framework">Hook framework hệ thống</string>
     <string name="scope_origin_locked">Do mô-đun cố định</string>

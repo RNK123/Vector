@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -87,7 +87,6 @@ import org.matrix.vector.ui.theme.Mono
  * user of a root framework needs to know what broke and what it costs them, not merely that
  * something did. The whole page goes to the clipboard from the top bar.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SystemStatusScreen(
     onNavigateBack: () -> Unit,
@@ -115,13 +114,12 @@ fun SystemStatusScreen(
     // the obvious behaviour and the wrong one: a status report in Vietnamese helps nobody triage
     // it, and the reporter cannot be expected to switch languages first. The screen stays in the
     // reader's language; the clipboard is for someone else.
+    val configuration = LocalConfiguration.current
     val englishSections =
-        remember(status, device) {
+        remember(status, device, configuration) {
             val english =
                 context.createConfigurationContext(
-                    Configuration(context.resources.configuration).apply {
-                        setLocale(Locale.ENGLISH)
-                    }
+                    Configuration(configuration).apply { setLocale(Locale.ENGLISH) }
                 )
             buildSections(status, device, english)
         }

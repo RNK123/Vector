@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
@@ -158,5 +159,4 @@ fun Locale.nativeName(): String =
 
 /** The locale the composition is actually using, for date/number formatting under the override. */
 @Composable
-fun currentLocale(): Locale =
-    LocalConfiguration.current.locales.takeIf { it.size() > 0 }?.get(0) ?: Locale.getDefault()
+fun currentLocale(): Locale = LocalLocale.current.platformLocale

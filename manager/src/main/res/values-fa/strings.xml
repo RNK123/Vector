@@ -79,13 +79,6 @@
     </plurals>
 
     <string name="appearance_title">ظاهر</string>
-    <string name="appearance_theme">پوسته</string>
-    <string name="appearance_theme_system">هماهنگ با سامانه</string>
-    <string name="appearance_theme_light">روشن</string>
-    <string name="appearance_theme_dark">تیره</string>
-    <string name="appearance_dynamic_color">رنگ از تصویر پس‌زمینه</string>
-    <string name="appearance_amoled">سیاه ناب در پوستهٔ تیره</string>
-    <string name="appearance_amoled_summary">در نمایشگرهای OLED مصرف را کم می‌کند.</string>
     <string name="egg_two_more">دو بار دیگر…</string>
     <string name="egg_one_more">یک بار دیگر…</string>
 
@@ -117,12 +110,6 @@
 
     <string name="web_open_external">باز کردن در مرورگر</string>
 
-    <string name="settings_ambience">سطح سربرگ</string>
-    <string name="ambience_snow">برف</string>
-    <string name="ambience_maze">هزارتو</string>
-    <string name="ambience_circuit">مدار</string>
-    <string name="ambience_matrix">باران کد</string>
-    <string name="ambience_none">ساکن</string>
 
     <string name="settings_navigation">ناوبری</string>
     <string name="settings_floating_nav">ناوبری شناور</string>
@@ -191,8 +178,6 @@
     <string name="back">بازگشت</string>
     <string name="retry">تلاش دوباره</string>
 
-    <string name="appearance_color">رنگ</string>
-    <string name="appearance_custom_color">یک رنگ برگزینید</string>
     <string name="action_optimize_summary">برنامه را از نو ترجمه می‌کند تا ART متدهایی را که ماژول باید به آن‌ها قلاب بزند درون‌ریزی نکند</string>
     <string name="modules_scope_framework">به چارچوب سامانه قلاب می‌زند</string>
     <string name="scope_origin_locked">ثابت‌شده از سوی ماژول</string>

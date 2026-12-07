@@ -152,10 +152,6 @@ class ModuleAppService(private val loadedModule: LoadedModule) : IXposedService.
     private val binderExecutor =
         Executors.newCachedThreadPool { r -> Thread(r, "vector-module-binder") }
 
-    fun uidClear() {
-      uidSet.clear()
-    }
-
     fun uidStarts(uid: Int) {
       if (uid in uidSet) return
       // What identifies this attempt for as long as it runs, and what every later step of it is

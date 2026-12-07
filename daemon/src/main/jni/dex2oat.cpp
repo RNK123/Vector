@@ -14,6 +14,8 @@
 struct UniqueFd {
     int fd;
     explicit UniqueFd(int fd) : fd(fd) {}
+    UniqueFd(const UniqueFd &) = delete;
+    UniqueFd &operator=(const UniqueFd &) = delete;
     ~UniqueFd() {
         if (fd >= 0) close(fd);
     }
@@ -22,11 +24,14 @@ struct UniqueFd {
 
 extern "C" JNIEXPORT void JNICALL Java_org_matrix_vector_daemon_env_Dex2OatServer_doMountNative(
     JNIEnv *env, jobject, jboolean enabled, jstring r32, jstring d32, jstring r64, jstring d64) {
-    char dex2oat32[PATH_MAX], dex2oat64[PATH_MAX];
-    if (realpath("bin/dex2oat32", dex2oat32) == nullptr) {
+    char dex2oat32[PATH_MAX] = {};
+    char dex2oat64[PATH_MAX] = {};
+    const bool has32 = realpath("bin/dex2oat32", dex2oat32) != nullptr;
+    if (!has32) {
         PLOGE("resolve realpath for bin/dex2oat32");
     }
-    if (realpath("bin/dex2oat64", dex2oat64) == nullptr) {
+    const bool has64 = realpath("bin/dex2oat64", dex2oat64) != nullptr;
+    if (!has64) {
         PLOGE("resolve realpath for bin/dex2oat64");
     }
 
@@ -38,12 +43,6 @@ extern "C" JNIEXPORT void JNICALL Java_org_matrix_vector_daemon_env_Dex2OatServe
     pid_t pid = fork();
     if (pid > 0) {  // Parent process
         waitpid(pid, nullptr, 0);
-
-        // Safely release JNI strings in the parent
-        if (r32p) env->ReleaseStringUTFChars(r32, r32p);
-        if (d32p) env->ReleaseStringUTFChars(d32, d32p);
-        if (r64p) env->ReleaseStringUTFChars(r64, r64p);
-        if (d64p) env->ReleaseStringUTFChars(d64, d64p);
     } else if (pid == 0) {  // Child process
         UniqueFd ns(open("/proc/1/ns/mnt", O_RDONLY));
         if (ns >= 0) {
@@ -52,19 +51,19 @@ extern "C" JNIEXPORT void JNICALL Java_org_matrix_vector_daemon_env_Dex2OatServe
 
         if (enabled) {
             LOGI("Enable dex2oat wrapper");
-            if (r32p) {
+            if (r32p && has32) {
                 mount(dex2oat32, r32p, nullptr, MS_BIND, nullptr);
                 mount(nullptr, r32p, nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY, nullptr);
             }
-            if (d32p) {
+            if (d32p && has32) {
                 mount(dex2oat32, d32p, nullptr, MS_BIND, nullptr);
                 mount(nullptr, d32p, nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY, nullptr);
             }
-            if (r64p) {
+            if (r64p && has64) {
                 mount(dex2oat64, r64p, nullptr, MS_BIND, nullptr);
                 mount(nullptr, r64p, nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY, nullptr);
             }
-            if (d64p) {
+            if (d64p && has64) {
                 mount(dex2oat64, d64p, nullptr, MS_BIND, nullptr);
                 mount(nullptr, d64p, nullptr, MS_BIND | MS_REMOUNT | MS_RDONLY, nullptr);
             }
@@ -80,8 +79,16 @@ extern "C" JNIEXPORT void JNICALL Java_org_matrix_vector_daemon_env_Dex2OatServe
         }
 
         PLOGE("Failed to resetprop");
-        exit(1);
+        _exit(1);
+    } else {
+        PLOGE("fork");
     }
+
+    // Safely release JNI strings in the parent
+    if (r32p) env->ReleaseStringUTFChars(r32, r32p);
+    if (d32p) env->ReleaseStringUTFChars(d32, d32p);
+    if (r64p) env->ReleaseStringUTFChars(r64, r64p);
+    if (d64p) env->ReleaseStringUTFChars(d64, d64p);
 }
 
 static int setsockcreatecon_raw(const char *context) {
@@ -119,5 +126,5 @@ Java_org_matrix_vector_daemon_env_Dex2OatServer_setSockCreateContext(JNIEnv *env
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_org_matrix_vector_daemon_env_Dex2OatServer_getSockPath(JNIEnv *env, jobject) {
-    return env->NewStringUTF("5291374ceda0aef7c5d86cd2a4f6a3ac\0");
+    return env->NewStringUTF("5291374ceda0aef7c5d86cd2a4f6a3ac");
 }

@@ -2,7 +2,6 @@
 
 #include <android/sharedmem.h>
 #include <android/sharedmem_jni.h>
-#include <fcntl.h>
 #include <jni.h>
 #include <slicer/dex_utf8.h>
 #include <slicer/reader.h>
@@ -94,7 +93,7 @@ static void ensureInitialized(JNIEnv *env) {
                 }
             }
 
-            // Respect the original termination character type to prevent
+            // Respect the original termination character type (trailing slash vs class prefix).
             if (original_signature.back() == '/') {
                 out += "/";
             } else {
@@ -175,8 +174,12 @@ static int obfuscateDexBuffer(const void *dex_data, size_t size) {
     for (auto &i : ir->strings) {
         const char *s = i->c_str();
         for (const auto &signature : signatures) {
-            char *p = const_cast<char *>(strstr(s, signature.first.c_str()));
-            if (p) memcpy(p, signature.second.c_str(), signature.first.length());
+            const char *search_start = s;
+            while (const char *found = strstr(search_start, signature.first.c_str())) {
+                memcpy(const_cast<char *>(found), signature.second.c_str(),
+                       signature.first.length());
+                search_start = found + signature.first.length();
+            }
         }
     }
 
@@ -196,6 +199,12 @@ Java_org_matrix_vector_daemon_utils_ObfuscationManager_obfuscateDex(JNIEnv *env,
                                                                     [[maybe_unused]] jclass clazz,
                                                                     jobject memory) {
     ensureInitialized(env);
+
+    if (!class_file_descriptor || !method_file_descriptor_ctor || !class_shared_memory ||
+        !method_shared_memory_ctor) {
+        LOGE("ObfuscationManager JNI handles are not initialized");
+        return nullptr;
+    }
 
     int fd = ASharedMemory_dupFromJava(env, memory);
     if (fd < 0) return nullptr;
@@ -239,8 +248,16 @@ Java_org_matrix_vector_daemon_utils_ObfuscationManager_obfuscateDex(JNIEnv *env,
         // Wrap the duplicated FD into Java objects and return instantly
         auto java_fd =
             lsplant::JNI_NewObject(env, class_file_descriptor, method_file_descriptor_ctor, fd);
+        if (!java_fd) {
+            close(fd);
+            return nullptr;
+        }
         auto java_sm =
             lsplant::JNI_NewObject(env, class_shared_memory, method_shared_memory_ctor, java_fd);
+        if (!java_sm) {
+            close(fd);
+            return nullptr;
+        }
         return java_sm.release();
     }
 
@@ -259,8 +276,16 @@ Java_org_matrix_vector_daemon_utils_ObfuscationManager_obfuscateDex(JNIEnv *env,
     // Construct new SharedMemory object around the new_fd
     auto java_fd =
         lsplant::JNI_NewObject(env, class_file_descriptor, method_file_descriptor_ctor, new_fd);
+    if (!java_fd) {
+        close(new_fd);
+        return nullptr;
+    }
     auto java_sm =
         lsplant::JNI_NewObject(env, class_shared_memory, method_shared_memory_ctor, java_fd);
+    if (!java_sm) {
+        close(new_fd);
+        return nullptr;
+    }
 
     return java_sm.release();
 }

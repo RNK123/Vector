@@ -38,7 +38,6 @@ import androidx.compose.material.icons.rounded.Upgrade
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,7 +81,6 @@ import org.matrix.vector.ui.theme.Mono
  * Backend-agnostic: the host supplies the catalogue and settings through [dataSource]/[settings],
  * so Vector's daemon+OkHttp and LSPatch's Shizuku+HttpURLConnection drive the same screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepoScreen(
     onModuleClick: (packageName: String) -> Unit,
@@ -172,14 +171,13 @@ private fun StoreHeader(
     search: @Composable () -> Unit,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
     PanelHeader(
         title = stringResource(R.string.nav_store),
         actions = actions,
         description = {
             if (catalog.modules.isNotEmpty()) {
                 val total =
-                    context.resources.getQuantityString(
+                    pluralStringResource(
                         R.plurals.store_module_count,
                         catalog.modules.size,
                         catalog.modules.size,
@@ -188,7 +186,7 @@ private fun StoreHeader(
                 // of counts reads as a failure to load rather than as good news.
                 val state =
                     if (updates > 0)
-                        context.resources.getQuantityString(
+                        pluralStringResource(
                             R.plurals.store_update_count,
                             updates,
                             updates,
@@ -280,7 +278,6 @@ private fun StoreFilterButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StoreFilterSheet(
     sort: StoreSort,

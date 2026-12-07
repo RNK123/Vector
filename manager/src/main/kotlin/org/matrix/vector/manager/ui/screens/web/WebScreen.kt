@@ -7,6 +7,7 @@ import android.net.Uri
 import android.net.http.SslError
 import android.view.ViewGroup
 import android.webkit.SslErrorHandler
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -40,7 +41,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -96,7 +96,6 @@ import org.matrix.vector.manager.R
  * **It should get out of the way.** The bar retracts as the page scrolls down and returns on the
  * way up, which is what makes a full-screen reading surface feel immersive rather than framed.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WebScreen(url: String, onNavigateBack: () -> Unit) {
     val context = LocalContext.current
@@ -302,6 +301,11 @@ fun WebScreen(url: String, onNavigateBack: () -> Unit) {
 
                                 webViewClient =
                                     object : WebViewClient() {
+                                        override fun onRenderProcessGone(
+                                            view: WebView,
+                                            detail: RenderProcessGoneDetail,
+                                        ): Boolean = true
+
                                         override fun shouldOverrideUrlLoading(
                                             view: WebView,
                                             request: WebResourceRequest,

@@ -74,9 +74,9 @@ ElfImage::ElfImage(std::string_view lib_name) : path_(lib_name) {
 
     // Check for and handle compressed debug symbols.
     if (decompressGnuDebugData()) {
-        header_debugdata_ = PtrOffset<ElfW(Ehdr) *>(elf_debugdata_.data(), 0);
+        auto *header_debugdata = PtrOffset<ElfW(Ehdr) *>(elf_debugdata_.data(), 0);
         // Re-parse to find the .symtab and its .strtab from the debug data.
-        parseHeaders(header_debugdata_);
+        parseHeaders(header_debugdata);
     }
 }
 
@@ -87,7 +87,10 @@ ElfImage::~ElfImage() {
 }
 
 void ElfImage::parseHeaders(ElfW(Ehdr) * header) {
-    if (!header) return;
+    if (!header || header->e_shoff == 0 || header->e_shnum == 0 ||
+        header->e_shstrndx >= header->e_shnum) {
+        return;
+    }
 
     ElfW(Shdr) *section_headers = PtrOffset<ElfW(Shdr) *>(header, header->e_shoff);
     const char *section_str_table =
@@ -106,7 +109,7 @@ void ElfImage::parseHeaders(ElfW(Ehdr) * header) {
             }
             break;
         case SHT_SYMTAB:
-            if (strcmp(sname, ".symtab") == 0) {
+            if (strcmp(sname, ".symtab") == 0 && section_h->sh_entsize != 0) {
                 symtab_start_ = PtrOffset<ElfW(Sym) *>(header, section_h->sh_offset);
                 symtab_count_ = section_h->sh_size / section_h->sh_entsize;
             }
@@ -163,6 +166,10 @@ void ElfImage::parseHeaders(ElfW(Ehdr) * header) {
 }
 
 bool ElfImage::decompressGnuDebugData() {
+    if (!header_ || header_->e_shoff == 0 || header_->e_shnum == 0 ||
+        header_->e_shstrndx >= header_->e_shnum) {
+        return false;
+    }
     ElfW(Shdr) *section_headers = PtrOffset<ElfW(Shdr) *>(header_, header_->e_shoff);
     const char *section_str_table =
         PtrOffset<const char *>(header_, section_headers[header_->e_shstrndx].sh_offset);
@@ -234,7 +241,7 @@ ElfW(Addr) ElfImage::getSymbOffset(std::string_view name, uint32_t gnu_hash,
 }
 
 ElfW(Addr) ElfImage::gnuLookup(std::string_view name, uint32_t hash) const {
-    if (gnu_nbucket_ == 0) return 0;
+    if (gnu_nbucket_ == 0 || gnu_bloom_size_ == 0 || !dynsym_start_ || !strtab_start_) return 0;
 
     constexpr auto bloom_mask_bits = sizeof(ElfW(Addr)) * 8;
     auto bloom_word = gnu_bloom_filter_[(hash / bloom_mask_bits) % gnu_bloom_size_];
@@ -261,7 +268,7 @@ ElfW(Addr) ElfImage::gnuLookup(std::string_view name, uint32_t hash) const {
 }
 
 ElfW(Addr) ElfImage::elfLookup(std::string_view name, uint32_t hash) const {
-    if (nbucket_ == 0) return 0;
+    if (nbucket_ == 0 || !dynsym_start_ || !strtab_start_) return 0;
 
     for (uint32_t n = bucket_[hash % nbucket_]; n != 0; n = chain_[n]) {
         ElfW(Sym) *sym = dynsym_start_ + n;
@@ -273,20 +280,22 @@ ElfW(Addr) ElfImage::elfLookup(std::string_view name, uint32_t hash) const {
 }
 
 void ElfImage::ensureLinearMapInitialized() const {
-    // Lazily parse the .symtab section and build a map for faster lookups.
-    if (!symtabs_.empty() || !symtab_start_ || !symtab_str_start_) {
-        return;
-    }
-
-    for (ElfW(Off) i = 0; i < symtab_count_; ++i) {
-        auto *sym = &symtab_start_[i];
-        unsigned int st_type = ELF_ST_TYPE(sym->st_info);
-        // We only care about function or object symbols that have a size.
-        if ((st_type == STT_FUNC || st_type == STT_OBJECT) && sym->st_size > 0) {
-            const char *st_name = symtab_str_start_ + sym->st_name;
-            symtabs_.emplace(st_name, sym);
+    std::call_once(symtabs_once_, [this]() {
+        // Lazily parse the .symtab section and build a map for faster lookups.
+        if (!symtab_start_ || !symtab_str_start_) {
+            return;
         }
-    }
+
+        for (ElfW(Off) i = 0; i < symtab_count_; ++i) {
+            auto *sym = &symtab_start_[i];
+            unsigned int st_type = ELF_ST_TYPE(sym->st_info);
+            // We only care about function or object symbols that have a size.
+            if ((st_type == STT_FUNC || st_type == STT_OBJECT) && sym->st_size > 0) {
+                const char *st_name = symtab_str_start_ + sym->st_name;
+                symtabs_.emplace(st_name, sym);
+            }
+        }
+    });
 }
 
 ElfW(Addr) ElfImage::linearLookup(std::string_view name) const {
@@ -296,15 +305,6 @@ ElfW(Addr) ElfImage::linearLookup(std::string_view name) const {
         return it->second->st_value;
     }
     return 0;
-}
-
-std::vector<ElfW(Addr)> ElfImage::linearRangeLookup(std::string_view name) const {
-    ensureLinearMapInitialized();
-    std::vector<ElfW(Addr)> res;
-    for (auto [it, end] = symtabs_.equal_range(name); it != end; ++it) {
-        res.emplace_back(it->second->st_value);
-    }
-    return res;
 }
 
 ElfW(Addr) ElfImage::prefixLookupFirst(std::string_view prefix) const {

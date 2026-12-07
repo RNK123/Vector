@@ -1,8 +1,6 @@
 package android.app;
 
 import static de.robv.android.xposed.XposedHelpers.findClass;
-import static de.robv.android.xposed.XposedHelpers.findFieldIfExists;
-import static de.robv.android.xposed.XposedHelpers.findMethodExactIfExists;
 import static de.robv.android.xposed.XposedHelpers.getObjectField;
 import static de.robv.android.xposed.XposedHelpers.newInstance;
 import static de.robv.android.xposed.XposedHelpers.setFloatField;
@@ -30,14 +28,9 @@ public final class AndroidAppHelper {
 	private AndroidAppHelper() {}
 
 	private static final Class<?> CLASS_RESOURCES_KEY;
-	private static final boolean HAS_IS_THEMEABLE;
-	private static final boolean HAS_THEME_CONFIG_PARAMETER;
 
 	static {
 		CLASS_RESOURCES_KEY = findClass("android.content.res.ResourcesKey", null);
-
-		HAS_IS_THEMEABLE = findFieldIfExists(CLASS_RESOURCES_KEY, "mIsThemeable") != null;
-		HAS_THEME_CONFIG_PARAMETER = HAS_IS_THEMEABLE && findMethodExactIfExists("android.app.ResourcesManager", null, "getThemeConfig") != null;
 	}
 
 	@SuppressWarnings({ "unchecked", "rawtypes" })

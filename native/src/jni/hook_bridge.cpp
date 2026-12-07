@@ -10,6 +10,7 @@
 #include <shared_mutex>
 #include <vector>
 
+#include "common/memory.h"
 #include "core/config_bridge.h"
 #include "elf/elf_image.h"
 #include "elf/symbol_cache.h"
@@ -178,7 +179,12 @@ const PrimitiveWrapper *WrapperOf(JNIEnv *env, jobject value) {
  * "[I". Only reached on the way to throwing, so what it costs does not matter.
  */
 std::string PrettyName(JNIEnv *env, jclass cls) {
-    static jclass cls_Class = (jclass)env->NewGlobalRef(env->FindClass("java/lang/Class"));
+    static jclass cls_Class = [&] {
+        jclass local = env->FindClass("java/lang/Class");
+        auto global = static_cast<jclass>(env->NewGlobalRef(local));
+        env->DeleteLocalRef(local);
+        return global;
+    }();
     static auto *const get_type_name =
         env->GetMethodID(cls_Class, "getTypeName", "()Ljava/lang/String;");
 
@@ -352,14 +358,19 @@ VECTOR_DEF_NATIVE_METHOD(jboolean, HookBridge, hookMethod, jboolean useModernApi
     // we need to perform the actual native hook using lsplant.
     if (newHook) {
         auto init = env->GetMethodID(hooker, "<init>", "(Ljava/lang/reflect/Executable;)V");
-        auto callback_method = env->ToReflectedMethod(
-            hooker, env->GetMethodID(hooker, "callback", "([Ljava/lang/Object;)Ljava/lang/Object;"),
-            false);
+        auto callback_mid =
+            env->GetMethodID(hooker, "callback", "([Ljava/lang/Object;)Ljava/lang/Object;");
+        if (!init || !callback_mid) {
+            hook_item->SetBackup(nullptr);
+            return JNI_FALSE;
+        }
+        auto callback_method = env->ToReflectedMethod(hooker, callback_mid, false);
         auto hooker_object = env->NewObject(hooker, init, hookMethod);
         // Use lsplant to replace the target method with our trampoline.
         // The returned jobject is a handle to the original method.
         hook_item->SetBackup(lsplant::Hook(env, hookMethod, hooker_object, callback_method));
         env->DeleteLocalRef(hooker_object);
+        env->DeleteLocalRef(callback_method);
     }
 
     // Wait for the backup to become available (it might be set by another thread).
@@ -514,7 +525,12 @@ VECTOR_DEF_NATIVE_METHOD(jobject, HookBridge, invokeOriginalMethod, jobject hook
  * documents and what this method has always declared.
  */
 VECTOR_DEF_NATIVE_METHOD(jobject, HookBridge, allocateObject, jclass cls) {
-    static jclass cls_Class = (jclass)env->NewGlobalRef(env->FindClass("java/lang/Class"));
+    static jclass cls_Class = [&] {
+        jclass local = env->FindClass("java/lang/Class");
+        auto global = static_cast<jclass>(env->NewGlobalRef(local));
+        env->DeleteLocalRef(local);
+        return global;
+    }();
     static auto *const is_interface = env->GetMethodID(cls_Class, "isInterface", "()Z");
     static auto *const is_array = env->GetMethodID(cls_Class, "isArray", "()Z");
     static auto *const is_primitive = env->GetMethodID(cls_Class, "isPrimitive", "()Z");
@@ -552,8 +568,12 @@ VECTOR_DEF_NATIVE_METHOD(jobject, HookBridge, allocateObject, jclass cls) {
 VECTOR_DEF_NATIVE_METHOD(jobject, HookBridge, invokeOriginal, jobject executable, jcharArray shorty,
                          jobjectArray parameter_types, jclass declaring_class, jboolean is_static,
                          jboolean non_virtual, jobject thiz, jobjectArray args) {
-    static jclass cls_ITE =
-        (jclass)env->NewGlobalRef(env->FindClass("java/lang/reflect/InvocationTargetException"));
+    static jclass cls_ITE = [&] {
+        jclass local = env->FindClass("java/lang/reflect/InvocationTargetException");
+        auto global = static_cast<jclass>(env->NewGlobalRef(local));
+        env->DeleteLocalRef(local);
+        return global;
+    }();
     static auto *const ctor_ite = env->GetMethodID(cls_ITE, "<init>", "(Ljava/lang/Throwable;)V");
 
     // Everything raised here is the caller's own mistake rather than something the call produced,
@@ -769,15 +789,6 @@ VECTOR_DEF_NATIVE_METHOD(jboolean, HookBridge, setTrusted, jobject cookie) {
 }
 
 /**
- * @brief Reports whether the pages spanning [addr, addr + len) are mapped.
- *
- * msync on an unmapped range fails with ENOMEM, which turns a read that would raise SIGSEGV into
- * an answer, for the two readers below that work out an address instead of being handed one.
- * Defined next to the second of them.
- */
-static bool IsMapped(uintptr_t addr, size_t len);
-
-/**
  * @brief Clears ACC_FINAL on a field, so that reflection will write it again.
  *
  * Android 17 refuses every reflective write to a static final field
@@ -889,13 +900,9 @@ VECTOR_DEF_NATIVE_METHOD(jobjectArray, HookBridge, callbackSnapshot, jclass call
     // Lock to ensure a consistent snapshot of the callback lists.
     lsplant::JNIMonitor monitor(env, backup);
 
-    // Get the generic Object class
+    // Get the generic Object and Object[] classes
     jclass obj_class = env->FindClass("java/lang/Object");
-
-    // Construct the result array Object[2][]
-    // Use an existing array to reliably get the Class for Object[]
-    jobjectArray dummy_array = env->NewObjectArray(0, obj_class, nullptr);
-    jclass obj_array_class = env->GetObjectClass(dummy_array);
+    jclass obj_array_class = env->FindClass("[Ljava/lang/Object;");
     jobjectArray res = env->NewObjectArray(2, obj_array_class, nullptr);
 
     // Create modern and legacy arrays
@@ -919,6 +926,8 @@ VECTOR_DEF_NATIVE_METHOD(jobjectArray, HookBridge, callbackSnapshot, jclass call
     env->SetObjectArrayElement(res, 1, legacy);
     env->DeleteLocalRef(modern);
     env->DeleteLocalRef(legacy);
+    env->DeleteLocalRef(obj_array_class);
+    env->DeleteLocalRef(obj_class);
     return res;
 }
 
@@ -965,14 +974,6 @@ VECTOR_DEF_NATIVE_METHOD(jobjectArray, HookBridge, legacyApiPrefixes) {
         env->DeleteLocalRef(value);
     }
     return result;
-}
-
-static bool IsMapped(uintptr_t addr, size_t len) {
-    static const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
-    if (page == 0) return false;
-    const uintptr_t start = addr & ~(page - 1);
-    const size_t span = ((addr + len) - start + page - 1) & ~(page - 1);
-    return msync(reinterpret_cast<void *>(start), span, MS_ASYNC) == 0;
 }
 
 /**

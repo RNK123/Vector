@@ -18,12 +18,12 @@ import sun.net.www.protocol.jar.Handler
  * Custom URLStreamHandler for loading resources directly from the module's APK. Optimized to handle
  * internal JAR/ZIP entries without extracting them to the filesystem.
  */
-internal class VectorURLStreamHandler(jarFileName: String) : Handler() {
+internal class VectorURLStreamHandler(private val jarFileName: String) : Handler() {
     private val fileUri: String = File(jarFileName).toURI().toString()
-    private val jarFile: JarFile = JarFile(jarFileName)
 
     fun getEntryUrlOrNull(entryName: String): URL? {
-        if (jarFile.getEntry(entryName) != null) {
+        val exists = JarFile(jarFileName).use { it.getEntry(entryName) != null }
+        if (exists) {
             return try {
                 val encodedName = Uri.encode(entryName, "/")
                 URL("jar", null, -1, "$fileUri!/$encodedName", this)
@@ -37,12 +37,6 @@ internal class VectorURLStreamHandler(jarFileName: String) : Handler() {
     @Throws(IOException::class)
     override fun openConnection(url: URL): URLConnection {
         return ClassPathURLConnection(url)
-    }
-
-    @Suppress("deprecation")
-    @Throws(IOException::class)
-    protected fun finalize() {
-        jarFile.close()
     }
 
     private inner class ClassPathURLConnection(url: URL) : JarURLConnection(url) {
@@ -63,11 +57,14 @@ internal class VectorURLStreamHandler(jarFileName: String) : Handler() {
         override fun connect() {
             check(!isClosed) { "JarURLConnection has been closed" }
             if (!connected) {
-                jarEntry =
-                    this@VectorURLStreamHandler.jarFile.getEntry(entryName)
-                        ?: throw FileNotFoundException(
-                            "URL=$url, zipfile=${this@VectorURLStreamHandler.jarFile.name}"
-                        )
+                val jar = JarFile(jarFileName)
+                val entry = jar.getEntry(entryName)
+                if (entry == null) {
+                    jar.close()
+                    throw FileNotFoundException("URL=$url, zipfile=$jarFileName")
+                }
+                connectionJarFile = jar
+                jarEntry = entry
                 connected = true
             }
         }
@@ -75,24 +72,23 @@ internal class VectorURLStreamHandler(jarFileName: String) : Handler() {
         @Throws(IOException::class)
         override fun getJarFile(): JarFile {
             connect()
-            return connectionJarFile
-                ?: JarFile(this@VectorURLStreamHandler.jarFile.name).also { connectionJarFile = it }
+            return connectionJarFile!!
         }
 
         @Throws(IOException::class)
         override fun getInputStream(): InputStream {
             connect()
             return jarInput
-                ?: object :
-                        FilterInputStream(
-                            this@VectorURLStreamHandler.jarFile.getInputStream(jarEntry)
-                        ) {
+                ?: object : FilterInputStream(connectionJarFile!!.getInputStream(jarEntry)) {
                         @Throws(IOException::class)
                         override fun close() {
-                            super.close()
-                            isClosed = true
-                            this@VectorURLStreamHandler.jarFile.close()
-                            connectionJarFile?.close()
+                            try {
+                                super.close()
+                            } finally {
+                                isClosed = true
+                                connectionJarFile?.close()
+                                connectionJarFile = null
+                            }
                         }
                     }
                     .also { jarInput = it }

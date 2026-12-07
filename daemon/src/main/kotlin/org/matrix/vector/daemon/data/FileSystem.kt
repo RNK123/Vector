@@ -201,13 +201,16 @@ object FileSystem {
   fun chattr0(path: Path): Boolean {
     return runCatching {
           val fd = Os.open(path.toString(), OsConstants.O_RDONLY, 0)
-          // 0x40086602 for 64-bit, 0x40046602 for 32-bit (FS_IOC_SETFLAGS)
-          val req = if (Process.is64Bit()) 0x40086602 else 0x40046602
-          HiddenApiBridge.Os_ioctlInt(fd, req, 0)
-          Os.close(fd)
-          true
+          try {
+            // 0x40086602 for 64-bit, 0x40046602 for 32-bit (FS_IOC_SETFLAGS)
+            val req = if (Process.is64Bit()) 0x40086602 else 0x40046602
+            HiddenApiBridge.Os_ioctlInt(fd, req, 0)
+            true
+          } finally {
+            runCatching { Os.close(fd) }
+          }
         }
-        .recover { e -> if (e is ErrnoException && e.errno == OsConstants.ENOTSUP) true else false }
+        .recover { e -> e is ErrnoException && e.errno == OsConstants.ENOTSUP }
         .getOrDefault(false)
   }
 
@@ -241,19 +244,30 @@ object FileSystem {
   /** Loads a single DEX file into SharedMemory, optionally applying obfuscation. */
   private fun readDex(inputStream: InputStream, obfuscate: Boolean): SharedMemory {
     var memory = SharedMemory.create(null, inputStream.available())
-    val byteBuffer = memory.mapReadWrite()
-    Channels.newChannel(inputStream).read(byteBuffer)
-    SharedMemory.unmap(byteBuffer)
-
-    if (obfuscate) {
-      val newMemory = ObfuscationManager.obfuscateDex(memory)
-      if (memory !== newMemory) {
-        memory.close()
-        memory = newMemory
+    try {
+      val byteBuffer = memory.mapReadWrite()
+      try {
+        val channel = Channels.newChannel(inputStream)
+        while (byteBuffer.hasRemaining()) {
+          if (channel.read(byteBuffer) < 0) break
+        }
+      } finally {
+        SharedMemory.unmap(byteBuffer)
       }
+
+      if (obfuscate) {
+        val newMemory = ObfuscationManager.obfuscateDex(memory)
+        if (memory !== newMemory) {
+          memory.close()
+          memory = newMemory
+        }
+      }
+      memory.setProtect(OsConstants.PROT_READ)
+      return memory
+    } catch (t: Throwable) {
+      runCatching { memory.close() }
+      throw t
     }
-    memory.setProtect(OsConstants.PROT_READ)
-    return memory
   }
 
   /**
@@ -627,10 +641,15 @@ object FileSystem {
 
             fun addProcOutput(name: String, vararg cmd: String) {
               runCatching {
-                val proc = ProcessBuilder(*cmd).start()
-                os.putNextEntry(ZipEntry(name))
-                proc.inputStream.use { it.copyTo(os) }
-                os.closeEntry()
+                val proc = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+                try {
+                  os.putNextEntry(ZipEntry(name))
+                  proc.inputStream.use { it.copyTo(os) }
+                  os.closeEntry()
+                } finally {
+                  proc.destroy()
+                  runCatching { proc.waitFor() }
+                }
               }
             }
 

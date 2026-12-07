@@ -63,12 +63,12 @@ inline bool RegisterNativeMethodsInternal(JNIEnv *env, std::string_view class_na
                                           const JNINativeMethod *methods, jint method_count) {
     auto *context = Context::GetInstance();
     if (!context) {
-        LOGF("Cannot register natives for '{}', Context is null.", class_name.data());
+        LOGF("Cannot register natives for '{}', Context is null.", class_name);
         return false;
     }
     auto clazz = context->FindClassFromCurrentLoader(env, class_name);
     if (clazz.get() == nullptr) {
-        LOGF("JNI class not found: {}", class_name.data());
+        LOGF("JNI class not found: {}", class_name);
         return false;
     }
     // Wrapped: a failed registration throws NoSuchMethodError, and returning false while that

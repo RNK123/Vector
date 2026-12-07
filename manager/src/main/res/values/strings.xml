@@ -135,13 +135,6 @@
 
     <!-- Home appearance sheet. Settings live beside what they change, not in one heap. -->
     <string name="appearance_title">Appearance</string>
-    <string name="appearance_theme">Theme</string>
-    <string name="appearance_theme_system">Follow system</string>
-    <string name="appearance_theme_light">Light</string>
-    <string name="appearance_theme_dark">Dark</string>
-    <string name="appearance_dynamic_color">Colours from wallpaper</string>
-    <string name="appearance_amoled">True black in dark mode</string>
-    <string name="appearance_amoled_summary">Saves power on OLED screens.</string>
     <string name="egg_two_more">Two more times…</string>
     <string name="egg_one_more">One more time…</string>
 
@@ -199,12 +192,6 @@
     <string name="web_open_external">Open in browser</string>
 
     <!-- The status header's living surface -->
-    <string name="settings_ambience">Header surface</string>
-    <string name="ambience_snow">Snow</string>
-    <string name="ambience_maze">Maze</string>
-    <string name="ambience_circuit">Circuit</string>
-    <string name="ambience_matrix">Code rain</string>
-    <string name="ambience_none">Still</string>
 
     <!-- Settings: where the panels live. Nothing on Android teaches a long press on a bar. -->
     <string name="settings_navigation">Navigation</string>
@@ -298,8 +285,6 @@
     <string name="retry">Retry</string>
     <string name="app_name" translatable="false">Vector</string>
 
-    <string name="appearance_color">Colour</string>
-    <string name="appearance_custom_color">Pick a colour</string>
     <string name="action_optimize_summary">Recompiles the app so ART stops inlining the methods a module needs to hook</string>
     <string name="modules_scope_framework">Hooks the system framework</string>
     <string name="scope_origin_locked">Fixed by the module</string>

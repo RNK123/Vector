@@ -5,7 +5,6 @@ import android.content.pm.ApplicationInfo
 import android.os.ParcelFileDescriptor
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
-import io.github.libxposed.api.XposedModuleInterface.*
 import java.io.FileNotFoundException
 import java.lang.reflect.Constructor
 import java.lang.reflect.Executable
@@ -121,7 +120,7 @@ class VectorContext(
             .onFailure {
                 // Falling back keeps the hook working, at the cost of handing the hooker the type
                 // ART produced instead of the one the interface promises.
-                Log.w(TAG, "Cannot present <clinit> of ${'$'}{clinit.declaringClass.name} as a Method", it)
+                Log.w(TAG, "Cannot present <clinit> of ${clinit.declaringClass.name} as a Method", it)
             }
             .getOrDefault(clinit)
     }

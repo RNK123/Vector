@@ -8,8 +8,8 @@
 #include <string>
 
 #include "common/config.h"
+#include "common/memory.h"
 #include "elf/elf_image.h"
-#include "elf/symbol_cache.h"
 #include "framework/android_types.h"
 #include "jni/jni_bridge.h"
 #include "jni/jni_hooks.h"
@@ -50,7 +50,12 @@ static std::string GetXResourcesClassName() {
     // Use a static local variable to ensure this lookup and string manipulation
     // only happens once.
     static std::string name = []() {
-        auto &obfs_map = ConfigBridge::GetInstance()->obfuscation_map();
+        auto *bridge = ConfigBridge::GetInstance();
+        if (!bridge) {
+            LOGE("GetXResourcesClassName: ConfigBridge is null.");
+            return std::string();
+        }
+        auto &obfs_map = bridge->obfuscation_map();
         if (obfs_map.empty()) {
             LOGW("GetXResourcesClassName: obfuscation_map is empty.");
         }
@@ -82,7 +87,7 @@ static bool PrepareSymbols() {
     if (!fw.IsValid()) {
         LOGE("Failed to open Android framework library.");
         return false;
-    };
+    }
 
     // The mangled names are specific to the compiler and architecture.
     // This is a very fragile part of the hook.
@@ -97,7 +102,7 @@ static bool PrepareSymbols() {
               fw.getSymbAddress<TYPE_RESTART>("_ZN7android12ResXMLParser7restartEv"))) {
         LOGE("Failed to find symbol: ResXMLParser::restart");
         return false;
-    };
+    }
     // Find android::ResXMLParser::getAttributeNameID(unsigned int/long)
     if (!(ResXMLParser_getAttributeNameID = fw.getSymbAddress<TYPE_GET_ATTR_NAME_ID>(
               LP_SELECT("_ZNK7android12ResXMLParser18getAttributeNameIDEj",
@@ -132,8 +137,14 @@ VECTOR_DEF_NATIVE_METHOD(jboolean, ResourcesHook, initXResourcesNative) {
         return JNI_FALSE;
     }
 
+    auto *context = Context::GetInstance();
+    if (!context) {
+        LOGE("initXResourcesNative: Context is null.");
+        return JNI_FALSE;
+    }
+
     if (auto classXResources_ =
-            Context::GetInstance()->FindClassFromCurrentLoader(env, x_resources_class_name)) {
+            context->FindClassFromCurrentLoader(env, x_resources_class_name)) {
         classXResources = JNI_NewGlobalRef(env, classXResources_);
     } else {
         LOGE("Error while loading XResources class '{}'", x_resources_class_name.c_str());
@@ -230,27 +241,12 @@ jobject BuildDummySuperClassLoader(JNIEnv *env, jobject parent, const char *res_
 
 VECTOR_DEF_NATIVE_METHOD(jobject, ResourcesHook, buildDummyClassLoader, jobject parent,
                          jstring resource_super_class, jstring typed_array_super_class) {
-    return BuildDummySuperClassLoader(env, parent,
-                                      lsplant::JUTFString(env, resource_super_class).get(),
-                                      lsplant::JUTFString(env, typed_array_super_class).get());
-}
-
-/**
- * @brief Reports whether the pages spanning [addr, addr + len) are mapped.
- *
- * msync on an unmapped range fails with ENOMEM, which turns a read that would raise SIGSEGV into an
- * answer. The search below walks off the end of a struct whose size it does not know, so it needs
- * one.
- *
- * hook_bridge.cpp has the same helper, also with internal linkage. Folding the two into a shared
- * header is a follow-up; both are being edited in this round.
- */
-static bool IsMapped(uintptr_t addr, size_t len) {
-    static const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
-    if (page == 0) return false;
-    const uintptr_t start = addr & ~(page - 1);
-    const size_t span = ((addr + len) - start + page - 1) & ~(page - 1);
-    return msync(reinterpret_cast<void *>(start), span, MS_ASYNC) == 0;
+    lsplant::JUTFString res_super(env, resource_super_class);
+    lsplant::JUTFString ta_super(env, typed_array_super_class);
+    if (!res_super.get() || !ta_super.get()) {
+        return nullptr;
+    }
+    return BuildDummySuperClassLoader(env, parent, res_super.get(), ta_super.get());
 }
 
 // The attribute name map is the member behind the string pool, so the distance to it is
@@ -449,17 +445,18 @@ VECTOR_DEF_NATIVE_METHOD(void, ResourcesHook, rewriteXmlReferencesNative, jlong 
                 // '@color/my_text'.
                 if (attr->typedValue.dataType != android::Res_value::TYPE_REFERENCE) continue;
 
-                jint oldValue = attr->typedValue.data;
-                if (oldValue < 0x7f000000) continue;
+                uint32_t oldValue = attr->typedValue.data;
+                if (oldValue < 0x7f000000u) continue;
 
                 // Call back to Java: XResources.translateResId(int id, ...)
                 jint newValue = env->CallStaticIntMethod(
-                    classXResources, methodXResourcesTranslateResId, oldValue, origRes, repRes);
+                    classXResources, methodXResourcesTranslateResId, static_cast<jint>(oldValue),
+                    origRes, repRes);
                 if (env->ExceptionCheck()) goto leave;
 
                 // If the ID was changed, update the value directly in the parser's
                 // memory.
-                if (newValue != oldValue) attr->typedValue.data = newValue;
+                if (static_cast<uint32_t>(newValue) != oldValue) attr->typedValue.data = newValue;
             }
             continue;
         case android::ResXMLParser::END_DOCUMENT:

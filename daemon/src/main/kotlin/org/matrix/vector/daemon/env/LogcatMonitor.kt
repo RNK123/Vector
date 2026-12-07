@@ -21,12 +21,11 @@ private const val TAG = "VectorLogcat"
 private const val FD_MODE =
     ParcelFileDescriptor.MODE_WRITE_ONLY or
         ParcelFileDescriptor.MODE_CREATE or
-        ParcelFileDescriptor.MODE_TRUNCATE or
         ParcelFileDescriptor.MODE_APPEND
 
 object LogcatMonitor {
-  private var modulesFd = -1
-  private var verboseFd = -1
+  @Volatile private var modulesFd = -1
+  @Volatile private var verboseFd = -1
   @Volatile private var isRunning = false
 
   private external fun runLogcat()
@@ -81,11 +80,14 @@ object LogcatMonitor {
                     "echo -n u:r:untrusted_app:s0 > /proc/thread-self/attr/current; getprop")
                 .redirectOutput(FileSystem.getPropsPath()) // Ensure this exists in FileSystem
                 .start()
+                .waitFor()
           }
           .onFailure { Log.e(TAG, "getprop failed", it) }
           .also { SELinux.setFSCreateContext(null) }
 
-      runCatching { ProcessBuilder("dmesg").redirectOutput(FileSystem.getKmsgPath()).start() }
+      runCatching {
+            ProcessBuilder("dmesg").redirectOutput(FileSystem.getKmsgPath()).start().waitFor()
+          }
           .onFailure { Log.e(TAG, "dmesg failed", it) }
     }
   }

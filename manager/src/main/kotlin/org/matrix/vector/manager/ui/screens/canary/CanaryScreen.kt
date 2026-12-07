@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -82,7 +81,6 @@ import org.matrix.vector.ui.theme.Mono
  * how many were fixes. That number is the honest argument for testing: not "please help", but "four
  * of the nine commits since your build are fixes".
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CanaryScreen(
     onNavigateBack: () -> Unit,

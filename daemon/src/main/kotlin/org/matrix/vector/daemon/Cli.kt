@@ -8,7 +8,6 @@ import com.google.gson.GsonBuilder
 import com.google.gson.ToNumberPolicy
 import java.io.DataInputStream
 import java.io.DataOutputStream
-import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.util.concurrent.Callable
 import kotlin.system.exitProcess
@@ -48,7 +47,7 @@ object VectorIPC {
 
       if (!socketFile.exists()) {
         System.err.println("Error: Socket file not found at $cliSocket")
-        System.err.println("Current UID: ${android.os.Process.myUid()}")
+        System.err.println("Current UID: ${Process.myUid()}")
       }
       socket.connect(LocalSocketAddress(cliSocket, LocalSocketAddress.Namespace.FILESYSTEM))
 
@@ -383,7 +382,11 @@ class LogCommand {
             command = "log",
             action = "stream",
             options = mapOf("verbose" to verbose, "follow" to false))
-    VectorIPC.transmit(req)
+    val res = VectorIPC.transmit(req)
+    if (!res.success) {
+      System.err.println("Error: ${res.error ?: "Unknown error"}")
+      return 1
+    }
     return 0
   }
 
@@ -397,7 +400,11 @@ class LogCommand {
             command = "log",
             action = "stream",
             options = mapOf("verbose" to verbose, "follow" to true))
-    VectorIPC.transmit(req)
+    val res = VectorIPC.transmit(req)
+    if (!res.success) {
+      System.err.println("Error: ${res.error ?: "Unknown error"}")
+      return 1
+    }
     return 0
   }
 

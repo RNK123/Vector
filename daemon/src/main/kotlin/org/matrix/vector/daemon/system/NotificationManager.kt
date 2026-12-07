@@ -2,7 +2,6 @@ package org.matrix.vector.daemon.system
 
 import android.app.Notification
 import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -27,6 +26,7 @@ import org.matrix.vector.daemon.utils.FakeContext
 private const val TAG = "VectorNotificationManager"
 private const val STATUS_CHANNEL_ID = "vector_status"
 private const val UPDATED_CHANNEL_ID = "vector_module_updated"
+private const val SCOPE_CHANNEL_ID = "vector_module_scope"
 private const val STATUS_NOTIF_ID = BuildConfig.MANAGER_INJECTED_UID
 
 /**
@@ -59,8 +59,6 @@ private const val MAX_OPEN_SCOPE_REQUESTS_PER_MODULE = 16
 object NotificationManager {
   val openManagerAction = UUID.randomUUID().toString()
   val moduleScopeAction = UUID.randomUUID().toString()
-
-  val SCOPE_CHANNEL_ID = "vector_module_scope"
 
   private val nm: android.app.INotificationManager? by
       SystemService(

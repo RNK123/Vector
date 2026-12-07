@@ -32,7 +32,7 @@ import androidx.core.text.HtmlCompat
  * strikethrough. Links are marked but not individually tappable; every release already carries an
  * "open this release" action, which is where a link-following reader is headed anyway.
  */
-public fun releaseNotes(html: String, linkColor: Color, codeColor: Color): AnnotatedString {
+fun releaseNotes(html: String, linkColor: Color, codeColor: Color): AnnotatedString {
     val spanned = HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT)
     val text = spanned.toString().trim().ifEmpty { return AnnotatedString("") }
 

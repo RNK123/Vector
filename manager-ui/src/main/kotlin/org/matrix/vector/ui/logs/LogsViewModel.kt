@@ -669,7 +669,7 @@ class LogsViewModel(
                     throw e
                 } catch (e: Exception) {
                     Log.e(TAG, "logs: setting verbose logging to $enabled failed", e)
-                    enabled
+                    return@launch
                 }
             _verboseEnabled.value = actual
             _verboseEnforced.value = !enabled && actual
@@ -678,7 +678,6 @@ class LogsViewModel(
     }
 
     override fun onCleared() {
-        super.onCleared()
         panes.values.forEach { pane ->
             pane.cleared = true
             pane.loadJob?.cancel()

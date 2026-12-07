@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.Icon
@@ -137,7 +136,6 @@ data class PackageActionResult(
  * hook "just doesn't fire". It is slow and it is per-app, which is why it belongs on a long press
  * rather than in a settings screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PackageActionSheet(
     packageName: String,

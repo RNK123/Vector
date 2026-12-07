@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.RadioButtonChecked
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +75,6 @@ private val STATUS_WIDTH = 96.dp
  * Localised through [LocalDialogLocalizer] like every shared sheet: a sheet is its own window and
  * drops the host's in-app language override on the way in, so it is re-applied inside.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VersionHistorySheet(
     heading: String,

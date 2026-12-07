@@ -163,28 +163,4 @@ public abstract class BaseService {
     // ----------------------------------------------------------------------------
     /*package*/ BaseService() {
     }
-
-    /*package*/
-    static void ensureAbsolutePath(String filename) {
-        if (!filename.startsWith("/")) {
-            throw new IllegalArgumentException("Only absolute filenames are allowed: " + filename);
-        }
-    }
-
-    /*package*/
-    static void throwCommonIOException(int errno, String errorMsg, String filename, String defaultText) throws IOException {
-        switch (errno) {
-            case 1: // EPERM
-            case 13: // EACCES
-                throw new FileNotFoundException(errorMsg != null ? errorMsg : "Permission denied: " + filename);
-            case 2: // ENOENT
-                throw new FileNotFoundException(errorMsg != null ? errorMsg : "No such file or directory: " + filename);
-            case 12: // ENOMEM
-                throw new OutOfMemoryError(errorMsg);
-            case 21: // EISDIR
-                throw new FileNotFoundException(errorMsg != null ? errorMsg : "Is a directory: " + filename);
-            default:
-                throw new IOException(errorMsg != null ? errorMsg : "Error " + errno + defaultText + filename);
-        }
-    }
 }

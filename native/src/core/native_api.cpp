@@ -96,8 +96,6 @@ std::unique_ptr<void, std::function<void(void *)>> g_api_page(
             munmap(ptr, 4096);
         }
     });
-}  // namespace
-
 // The read-only, statically available Native API entry points for modules.
 const NativeAPIEntries *g_native_api_entries = nullptr;
 
@@ -107,7 +105,7 @@ const NativeAPIEntries *g_native_api_entries = nullptr;
 void InitializeApiEntries() {
     if (g_api_page.get() == MAP_FAILED) {
         LOGF("Failed to allocate memory for native API entries.");
-        LOGD("Release the memory page pointer %p", g_api_page.release());
+        LOGD("Release the memory page pointer {}", g_api_page.release());
         return;
     }
     auto *entries = new (g_api_page.get()) NativeAPIEntries{
@@ -121,6 +119,7 @@ void InitializeApiEntries() {
     g_native_api_entries = entries;
     LOGI("Native API entries initialized and protected.");
 }
+}  // namespace
 
 void RegisterNativeLib(const std::string &library_name) {
     static bool is_initialized = []() {
@@ -132,7 +131,10 @@ void RegisterNativeLib(const std::string &library_name) {
                     return HookInline(target, replacement, &backup) == 0 ? backup : nullptr;
                 },
             .art_symbol_resolver =
-                [](auto symbol) { return ElfSymbolCache::GetLinker()->getSymbAddress(symbol); },
+                [](auto symbol) -> void * {
+                    auto *linker = ElfSymbolCache::GetLinker();
+                    return linker ? linker->getSymbAddress(symbol) : nullptr;
+                },
         });
     }();
 
@@ -155,14 +157,6 @@ void RegisterNativeLib(const std::string &library_name) {
     LOGD("Native module library '{}' has been registered.", library_name.c_str());
 }
 
-bool HasEnding(std::string_view fullString, std::string_view ending) {
-    if (fullString.length() >= ending.length()) {
-        return (fullString.compare(fullString.length() - ending.length(), std::string_view::npos,
-                                   ending) == 0);
-    }
-    return false;
-}
-
 inline static auto do_dlopen_hook =
     "__dl__Z9do_dlopenPKciPK17android_dlextinfoPKv"_sym.hook->*
     []<lsplant::Backup auto backup>(const char *name, int flags, const void *extinfo,
@@ -176,7 +170,7 @@ inline static auto do_dlopen_hook =
     std::lock_guard<std::mutex> lock(g_module_registry_mutex);
 
     for (std::string_view module_lib : g_module_native_libs) {
-        if (HasEnding(lib_name, module_lib)) {
+        if (std::string_view(lib_name).ends_with(module_lib)) {
             LOGI("Detected registered native module being loaded: '{}'", lib_name.c_str());
             void *init_sym = dlsym(handle, "native_init");
             if (init_sym == nullptr) {

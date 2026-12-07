@@ -6,7 +6,10 @@
 plugins {
     alias(libs.plugins.agp.lib)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ktfmt)
 }
+
+ktfmt { kotlinLangStyle() }
 
 kotlin {
     compilerOptions {
@@ -41,8 +44,7 @@ dependencies {
     // carries a route, PanelBar takes one -- so a consumer cannot use the container without them.
     api(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.webkit)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

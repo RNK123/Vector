@@ -43,7 +43,7 @@ private object PackageContextHelper {
         val isFirstPackage: Boolean,
     )
 
-    fun resolve(loadedApk: Any, apkPackageName: String): ContextInfo {
+    fun resolve(apkPackageName: String): ContextInfo {
         val boundPackage = currentPkgMethod.invoke(null) as? String
         val boundProcess = currentProcMethod.invoke(null) as? String
 
@@ -133,7 +133,7 @@ object LoadedApkCreateAppFactoryHooker : XposedInterface.Hooker {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val apkPackageName =
                 loadedApk.getFieldValue<String>("mPackageName") ?: appInfo.packageName
-            val ctx = PackageContextHelper.resolve(loadedApk, apkPackageName)
+            val ctx = PackageContextHelper.resolve(apkPackageName)
 
             VectorLifecycleManager.dispatchPackageLoaded(
                 ctx.packageName,
@@ -166,7 +166,7 @@ object LoadedApkCreateCLHooker : XposedInterface.Hooker {
             val defaultClassLoader =
                 loadedApk.getFieldValue<ClassLoader>("mDefaultClassLoader") ?: classLoader
 
-            val ctx = PackageContextHelper.resolve(loadedApk, apkPackageName)
+            val ctx = PackageContextHelper.resolve(apkPackageName)
 
             // Dispatch Modern Lifecycle: onPackageReady
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

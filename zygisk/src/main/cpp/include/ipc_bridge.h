@@ -60,7 +60,7 @@ public:
      * @return A ScopedLocalRef to the Binder object, or nullptr on failure.
      */
     lsplant::ScopedLocalRef<jobject> RequestSystemServerBinder(JNIEnv *env,
-                                                               std::string bridgeServiceName);
+                                                               std::string_view bridgeServiceName);
 
     /**
      * @brief Asks the system_server binder for the application manager binder.
@@ -147,7 +147,6 @@ private:
     jclass parcel_class_ = nullptr;
     jmethodID obtain_method_ = nullptr;
     jmethodID recycle_method_ = nullptr;
-    jmethodID write_interface_token_method_ = nullptr;
     jmethodID write_int_method_ = nullptr;
     jmethodID write_string_method_ = nullptr;
     jmethodID write_strong_binder_method_ = nullptr;

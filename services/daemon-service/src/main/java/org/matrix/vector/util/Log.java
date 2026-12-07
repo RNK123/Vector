@@ -38,7 +38,7 @@ public class Log {
      * debug, verbose and info line that happened to carry an exception, and those are the ones in
      * the hot paths of an injected process.</p>
      */
-    public static boolean muted = false;
+    public static volatile boolean muted = false;
 
     public static void println(int priority, String tag, String msg) {
         // Respect the muted flag for everything except ERROR/ASSERT

@@ -20,7 +20,6 @@ kotlin {
         optIn.addAll(
             "androidx.compose.material3.ExperimentalMaterial3Api",
             "androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",
-            "androidx.compose.animation.ExperimentalSharedTransitionApi",
             "androidx.compose.foundation.layout.ExperimentalLayoutApi",
         )
     }
@@ -144,7 +143,6 @@ dependencies {
     implementation(projects.managerUi)
 
     implementation(libs.okhttp)
-    implementation(libs.okhttp.dnsoverhttps)
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.core.ktx)
@@ -164,6 +162,6 @@ dependencies {
     // Tooling dependencies, debug builds only, for UI previews.
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

@@ -5,7 +5,6 @@ import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.util.Log;
 
-import org.matrix.vector.util.Utils;
 import org.matrix.vector.impl.hooks.VectorNativeHooker;
 import org.matrix.vector.impl.hooks.VectorInvocation;
 import org.matrix.vector.impl.hooks.VectorLegacyCallback;
@@ -385,7 +384,7 @@ public final class XposedBridge {
         }
 
         public void handleBefore() {
-            syncronizeApi(param, callback, true);
+            synchronizeApi(param, callback, true);
             for (beforeIdx = 0; beforeIdx < snapshot.length; beforeIdx++) {
                 try {
                     var cb = (XC_MethodHook) snapshot[beforeIdx];
@@ -401,11 +400,11 @@ public final class XposedBridge {
                     break;
                 }
             }
-            syncronizeApi(param, callback, false);
+            synchronizeApi(param, callback, false);
         }
 
         public void handleAfter() {
-            syncronizeApi(param, callback, true);
+            synchronizeApi(param, callback, true);
             for (int afterIdx = beforeIdx - 1; afterIdx >= 0; afterIdx--) {
                 Object lastResult = param.getResult();
                 Throwable lastThrowable = param.getThrowable();
@@ -421,10 +420,10 @@ public final class XposedBridge {
                     }
                 }
             }
-            syncronizeApi(param, callback, false);
+            synchronizeApi(param, callback, false);
         }
 
-        private void syncronizeApi(XC_MethodHook.MethodHookParam<T> param, VectorLegacyCallback<T> callback, boolean forward) {
+        private void synchronizeApi(XC_MethodHook.MethodHookParam<T> param, VectorLegacyCallback<T> callback, boolean forward) {
             if (forward) {
                 param.method = callback.getMethod();
                 param.thisObject = callback.getThisObject();

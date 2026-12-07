@@ -70,9 +70,7 @@ internal constructor(
     initialRecord: VectorHookRecord,
 ) : HookHandle {
 
-    @Volatile
-    internal var record: VectorHookRecord = initialRecord
-        private set
+    internal val record: VectorHookRecord = initialRecord
 
     @Volatile
     internal var isLive: Boolean = true

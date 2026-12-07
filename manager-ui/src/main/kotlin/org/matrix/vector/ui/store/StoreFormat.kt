@@ -13,7 +13,7 @@ import java.util.Locale
  * Returns null when the field is missing or unparseable, so a caller can drop the line rather than
  * print a placeholder that says nothing.
  */
-public fun String?.asRepositoryDate(locale: Locale): String? {
+fun String?.asRepositoryDate(locale: Locale): String? {
     val raw = this?.takeIf { it.isNotBlank() } ?: return null
     val instant = runCatching { Instant.parse(raw) }.getOrNull() ?: return null
     return DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(instant.toEpochMilli()))

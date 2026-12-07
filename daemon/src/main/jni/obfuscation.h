@@ -35,6 +35,7 @@ public:
             close(fd_);
             fd_ = -1;
             mapped_mem_ = nullptr;
+            return nullptr;
         }
 
         LOGV("DexAllocator: success, mapped at %p, fd=%d", mapped_mem_, fd_);
@@ -53,7 +54,7 @@ public:
 
     inline int GetFd() const { return fd_; }
 
-    inline ~DexAllocator() {
+    inline ~DexAllocator() override {
         // Unmap the virtual memory upon destruction to prevent memory leaks.
         if (mapped_mem_ != nullptr && mapped_mem_ != MAP_FAILED) {
             munmap(mapped_mem_, mapped_size_);

@@ -72,15 +72,16 @@ object PackageOptimizer {
   /** Android 14+: dexopt and profiles are owned by the ART Service, reachable through its shell. */
   private object ShellBackend : Backend {
     override fun clearProfiles(packageName: String): Boolean =
-        exec("cmd package art clear-app-profiles $packageName").first == 0
+        exec("cmd", "package", "art", "clear-app-profiles", packageName).first == 0
 
     override fun compile(packageName: String): Boolean {
-      val (exitCode, output) = exec("cmd package compile -m speed-profile -f $packageName")
+      val (exitCode, output) =
+          exec("cmd", "package", "compile", "-m", "speed-profile", "-f", packageName)
       return exitCode == 0 && output.contains("Success")
     }
 
-    private fun exec(command: String): Pair<Int, String> {
-      val process = Runtime.getRuntime().exec(command)
+    private fun exec(vararg command: String): Pair<Int, String> {
+      val process = ProcessBuilder(*command).redirectErrorStream(true).start()
       val output = BufferedReader(InputStreamReader(process.inputStream)).use { it.readText() }
       return process.waitFor() to output
     }

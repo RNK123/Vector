@@ -199,7 +199,7 @@ class VectorModuleClassLoader : ByteBufferDexClassLoader {
                     .filterNotNull()
                     .toTypedArray()
 
-            val cl =
+            return try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     VectorModuleClassLoader(
                         dexBuffers,
@@ -217,11 +217,10 @@ class VectorModuleClassLoader : ByteBufferDexClassLoader {
                         blockLegacyApi,
                     )
                 }
-
-            dexBuffers.toList().parallelStream().forEach { SharedMemory.unmap(it) }
-            dexes.parallelStream().forEach { it.close() }
-
-            return cl
+            } finally {
+                dexBuffers.toList().parallelStream().forEach { SharedMemory.unmap(it) }
+                dexes.parallelStream().forEach { it.close() }
+            }
         }
     }
 }

@@ -13,7 +13,6 @@ import android.content.pm.VersionedPackage
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import android.os.SELinux
@@ -68,11 +67,12 @@ object ManagerService : IManagerService.Stub() {
   private const val INSTALL_SUCCEEDED = 1
 
 
-  private var managerPid = -1
+  @Volatile private var managerPid = -1
   private var pendingManager = false
 
-  private var managerIntent: Intent? = null
+  @Volatile private var managerIntent: Intent? = null
 
+  @Volatile
   var guard: ManagerGuard? = null
     internal set
 
@@ -109,7 +109,9 @@ object ManagerService : IManagerService.Stub() {
         binder.unlinkToDeath(this, 0)
         activityManager?.unbindService(connection)
       }
-      ManagerService.guard = null
+      if (ManagerService.guard === this) {
+        ManagerService.guard = null
+      }
     }
   }
 

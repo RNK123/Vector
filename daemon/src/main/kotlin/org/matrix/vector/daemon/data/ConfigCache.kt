@@ -170,6 +170,18 @@ object ConfigCache {
       // user had asked for it, the switch went off by itself, and nothing said why.
       val unloadable = mutableMapOf<String, Int>()
 
+      val users = userManager?.getRealUsers() ?: emptyList()
+      // No users means the question could not be asked, not that the answer is no. `getRealUsers`
+      // swallows a null binder and any failure of `IUserManager.getUsers` into an empty list, and
+      // an empty list here sends *every* enabled module down the not-installed path below — which
+      // deletes its row, its scope and its preferences. A transient failure to reach the user
+      // service would wipe the configuration of every module on the device.
+      if (users.isEmpty()) {
+        Log.w(
+            TAG, "No users available; skipping this rebuild rather than assuming nothing exists")
+        return
+      }
+
       ModuleDatabase.enabledModuleRows().forEach { row ->
         val pkgName = row.packageName
         var apkPath = row.apkPath
@@ -178,17 +190,6 @@ object ConfigCache {
         val oldModule = oldState.modules[pkgName]
 
         var pkgInfo: android.content.pm.PackageInfo? = null
-        val users = userManager?.getRealUsers() ?: emptyList()
-        // No users means the question could not be asked, not that the answer is no. `getRealUsers`
-        // swallows a null binder and any failure of `IUserManager.getUsers` into an empty list, and
-        // an empty list here sends *every* enabled module down the not-installed path below — which
-        // deletes its row, its scope and its preferences. A transient failure to reach the user
-        // service would wipe the configuration of every module on the device.
-        if (users.isEmpty()) {
-          Log.w(
-              TAG, "No users available; skipping this rebuild rather than assuming nothing exists")
-          return
-        }
         // Every user, not the first one that answers, because which users hold the module is what
         // keeps it out of a user that never installed it.
         //
@@ -445,14 +446,6 @@ object ConfigCache {
 
       // Ask stale opt-in targets to load the generation that was just installed.
       newModules.values.forEach { ModuleAppService.autoHotReload(it) }
-      // Log.d(TAG, "cached modules:")
-      // newModules.forEach { (pkg, mod) -> Log.d(TAG, "$pkg ${mod.apkPath}") }
-
-      // Log.d(TAG, "cached scopes:")
-      // newScopes.forEach { (ps, modules) ->
-      //   Log.d(TAG, "${ps.processName}/${ps.uid}")
-      //   modules.forEach { mod -> Log.d(TAG, "\t${mod.packageName}") }
-      // }
     }
   }
 

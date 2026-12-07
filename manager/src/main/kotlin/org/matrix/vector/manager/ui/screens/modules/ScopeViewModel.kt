@@ -263,8 +263,9 @@ class ScopeViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PendingChanges())
 
     /**
-     * Reactive mirror of [wouldStrandModule] so `BackHandler` can stay disabled when there is
-     * nothing to warn about, letting Android's predictive back gesture run natively.
+     * True when leaving now would leave the module enabled with nothing to hook, kept reactive so
+     * `BackHandler` can stay disabled when there is nothing to warn about, letting Android's
+     * predictive back gesture run natively.
      */
     val wouldStrand: StateFlow<Boolean> =
         combine(_uiState, moduleRepository.enabledModulesState, savedScope, draftScope) {
@@ -599,7 +600,7 @@ class ScopeViewModel(
                     val moduleName =
                         withContext(Dispatchers.IO) {
                             info?.let {
-                                runCatching { it.loadLabel(packageManager)?.toString() }
+                                runCatching { it.loadLabel(packageManager).toString() }
                                     .onFailure { e -> if (e is CancellationException) throw e }
                                     .getOrNull()
                             }
@@ -1044,18 +1045,6 @@ class ScopeViewModel(
             _applying.value = false
         }
     }
-
-    /**
-     * True when leaving now would leave the module enabled with nothing to hook.
-     *
-     * That combination does nothing at all but looks like it works, so the user is warned and
-     * offered the switch rather than left to discover it.
-     */
-    fun wouldStrandModule(): Boolean =
-        !_uiState.value.loading &&
-            isModuleEnabled &&
-            draftScope.value.isEmpty() &&
-            savedScope.value.isEmpty()
 
     /**
      * This one module's scope, as plain JSON.

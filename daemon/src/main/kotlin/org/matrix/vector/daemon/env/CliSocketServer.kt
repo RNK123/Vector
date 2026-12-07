@@ -15,11 +15,11 @@ import org.matrix.vector.daemon.*
 import org.matrix.vector.daemon.data.FileSystem
 import org.matrix.vector.daemon.ipc.CliHandler
 
-private const val TAG = "VectorCliSever"
+private const val TAG = "VectorCliServer"
 
 object CliSocketServer {
 
-  private var isRunning = false
+  @Volatile private var isRunning = false
 
   fun start() {
     if (isRunning) return
@@ -104,14 +104,12 @@ object CliSocketServer {
           output.writeUTF(VectorIPC.gson.toJson(response))
 
           // Open file and get raw FileDescriptor
-          val fis = FileInputStream(logFile)
-          val fd = fis.fd
-
-          // Attach FD to the next write operation
-          socket.setFileDescriptorsForSend(arrayOf(fd))
-          output.write(1) // Trigger byte to "carry" the ancillary FD data
-
-          // fis is closed when the socket/method finishes
+          FileInputStream(logFile).use { fis ->
+            // Attach FD to the next write operation
+            socket.setFileDescriptorsForSend(arrayOf(fis.fd))
+            output.write(1) // Trigger byte to "carry" the ancillary FD data
+            output.flush()
+          }
           return
         } else {
           output.writeUTF(

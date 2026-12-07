@@ -4,8 +4,6 @@
 #include <stdint.h>
 #include <sys/types.h>
 
-#define NS_PER_SEC 1000000000L
-#define MS_PER_NSEC 1000000
 #define LOGGER_ENTRY_MAX_LEN (5 * 1024)
 
 #ifdef __cplusplus

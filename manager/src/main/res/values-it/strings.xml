@@ -79,13 +79,6 @@
     </plurals>
 
     <string name="appearance_title">Aspetto</string>
-    <string name="appearance_theme">Tema</string>
-    <string name="appearance_theme_system">Segui il sistema</string>
-    <string name="appearance_theme_light">Chiaro</string>
-    <string name="appearance_theme_dark">Scuro</string>
-    <string name="appearance_dynamic_color">Colori dallo sfondo</string>
-    <string name="appearance_amoled">Nero puro nel tema scuro</string>
-    <string name="appearance_amoled_summary">Risparmia batteria sugli schermi OLED.</string>
     <string name="egg_two_more">Ancora due volte…</string>
     <string name="egg_one_more">Ancora una volta…</string>
 
@@ -117,12 +110,6 @@
 
     <string name="web_open_external">Apri nel browser</string>
 
-    <string name="settings_ambience">Superficie dell\'intestazione</string>
-    <string name="ambience_snow">Neve</string>
-    <string name="ambience_maze">Labirinto</string>
-    <string name="ambience_circuit">Circuito</string>
-    <string name="ambience_matrix">Pioggia di codice</string>
-    <string name="ambience_none">Ferma</string>
 
     <string name="settings_navigation">Navigazione</string>
     <string name="settings_floating_nav">Navigazione fluttuante</string>
@@ -191,8 +178,6 @@
     <string name="back">Indietro</string>
     <string name="retry">Riprova</string>
 
-    <string name="appearance_color">Colore</string>
-    <string name="appearance_custom_color">Scegli un colore</string>
     <string name="action_optimize_summary">Ricompila l\'app perché ART smetta di fare inlining dei metodi che un modulo deve agganciare</string>
     <string name="modules_scope_framework">Aggancia il framework di sistema</string>
     <string name="scope_origin_locked">Fissata dal modulo</string>

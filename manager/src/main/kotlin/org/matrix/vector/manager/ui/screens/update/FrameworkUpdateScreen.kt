@@ -48,7 +48,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -88,7 +87,6 @@ import org.matrix.vector.ui.theme.LogLine
  * The output pane is the same monospace treatment the Logs panel uses, because it is the same kind
  * of thing and a reader who has seen one should recognise the other.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FrameworkUpdateScreen(
     /** The build to open on, when the caller had one in mind. Null means the screen's own choice. */

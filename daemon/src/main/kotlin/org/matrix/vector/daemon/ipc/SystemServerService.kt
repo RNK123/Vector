@@ -97,8 +97,8 @@ private object ServiceRegistrationWatcher {
  */
 object SystemServerService : Binder(), IBinder.DeathRecipient {
 
-  private var proxyServiceName: String? = null
-  private var originService: IBinder? = null
+  @Volatile private var proxyServiceName: String? = null
+  @Volatile private var originService: IBinder? = null
 
   // Latched from a binder thread when system_server attaches, cleared from another when it dies,
   // and read on the daemon's main thread.
@@ -205,7 +205,8 @@ object SystemServerService : Binder(), IBinder.DeathRecipient {
   }
 
   override fun binderDied() {
-    originService?.unlinkToDeath(this, 0)
+    val origin = originService
     originService = null
+    origin?.unlinkToDeath(this, 0)
   }
 }

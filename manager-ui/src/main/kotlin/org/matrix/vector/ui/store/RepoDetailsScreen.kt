@@ -51,7 +51,6 @@ import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -78,6 +77,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -104,7 +104,6 @@ import org.matrix.vector.ui.locale.currentLocale
  * app's decision, not this screen's. [fetchSubresource] and [contextForWebView] are handed to the
  * README's [StoreHtmlPane]; both may be null.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RepoDetailsScreen(
     packageName: String,
@@ -890,7 +889,6 @@ private fun InfoRow(
 }
 
 /** Shown only when a release ships more than one APK — an architecture split, usually. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AssetSheet(release: Release, onDismiss: () -> Unit, onPick: (ReleaseAsset) -> Unit) {
     val context = LocalContext.current
@@ -907,7 +905,7 @@ private fun AssetSheet(release: Release, onDismiss: () -> Unit, onPick: (Release
                     val size = Formatter.formatShortFileSize(context, asset.size)
                     val downloads =
                         asset.downloadCount?.let {
-                            context.resources.getQuantityString(
+                            pluralStringResource(
                                 UiR.plurals.store_asset_downloads,
                                 it,
                                 it,

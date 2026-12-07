@@ -1,7 +1,6 @@
-#include <dlfcn.h>
-
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <lsplt.hpp>
 #include <map>
@@ -21,8 +20,7 @@
 
 namespace {
 const std::string_view kParamToRemove = "--inline-max-code-units=0";
-std::string g_binary_path = getenv("DEX2OAT_CMD");  // The original binary path
-}  // namespace
+std::string g_binary_path;  // The original binary path
 
 /**
  * Sanitizes the command line string by:
@@ -86,7 +84,7 @@ uint8_t* WriteKeyValueStore(const std::map<std::string, std::string>& key_values
 
 // Helper function to test if a header field could have variable length
 bool IsNonDeterministic(const std::string_view& key) {
-    auto variable_fields = art::OatHeader::kNonDeterministicFieldsAndLengths;
+    const auto& variable_fields = art::OatHeader::kNonDeterministicFieldsAndLengths;
     return std::any_of(variable_fields.begin(), variable_fields.end(),
                        [&key](const auto& pair) { return pair.first.compare(key) == 0; });
 }
@@ -156,7 +154,7 @@ bool SpoofKeyValueStore(uint8_t* store) {
 
         ptr = value_end + 1;
         if (has_padding) {
-            while (*ptr == '\0') {
+            while (ptr < store_end && *ptr == '\0') {
                 ptr++;
             }
         }
@@ -203,6 +201,7 @@ void register_hook(dev_t dev, ino_t inode, const char* symbol, void* new_func, v
         LOGE("Failed to register PLT hook: %s", symbol);
     }
 }
+}  // namespace
 
 #define PLT_HOOK_REGISTER_SYM(DEV, INODE, SYM, NAME)                                               \
     register_hook(DEV, INODE, SYM, reinterpret_cast<void*>(new_##NAME),                            \
@@ -211,6 +210,10 @@ void register_hook(dev_t dev, ino_t inode, const char* symbol, void* new_func, v
 #define PLT_HOOK_REGISTER(DEV, INODE, NAME) PLT_HOOK_REGISTER_SYM(DEV, INODE, #NAME, NAME)
 
 __attribute__((constructor)) static void initialize() {
+    if (const char* env_cmd = getenv("DEX2OAT_CMD"); env_cmd != nullptr) {
+        g_binary_path = env_cmd;
+    }
+
     dev_t dev = 0;
     ino_t inode = 0;
 

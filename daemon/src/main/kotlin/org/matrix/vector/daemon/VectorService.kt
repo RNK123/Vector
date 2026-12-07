@@ -31,7 +31,7 @@ private const val TAG = "VectorService"
 
 object VectorService : IVectorDaemon.Stub() {
 
-  private var bootCompleted = false
+  @Volatile private var bootCompleted = false
 
   /**
    * What the dialer broadcasts when a secret code is entered, which changed name in Q.
@@ -294,7 +294,7 @@ object VectorService : IVectorDaemon.Stub() {
           // If it's gone for everyone, wipe the package from all users in the DB.
           // Otherwise, only wipe it for the user that just uninstalled it.
           val targetUser = if (isRemovedForAllUsers) null else userId
-          PreferenceStore.deleteModulePrefs(moduleName, userId, group = null)
+          PreferenceStore.deleteModulePrefs(moduleName, targetUser, group = null)
           // The one preference of a module that is not stored under the module. "Never ask again"
           // writes the package into a set belonging to "lspd", so the line above — which deletes
           // what is filed under the module's own name — walks straight past it, and the package
@@ -421,7 +421,6 @@ object VectorService : IVectorDaemon.Stub() {
     }
   }
 
-  @Suppress("UNCHECKED_CAST")
   private fun dispatchModuleScope(intent: Intent) {
     val data = intent.data ?: return
     val extras = intent.extras ?: return

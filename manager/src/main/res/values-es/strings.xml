@@ -79,13 +79,6 @@
     </plurals>
 
     <string name="appearance_title">Apariencia</string>
-    <string name="appearance_theme">Tema</string>
-    <string name="appearance_theme_system">Seguir al sistema</string>
-    <string name="appearance_theme_light">Claro</string>
-    <string name="appearance_theme_dark">Oscuro</string>
-    <string name="appearance_dynamic_color">Colores del fondo de pantalla</string>
-    <string name="appearance_amoled">Negro puro en el tema oscuro</string>
-    <string name="appearance_amoled_summary">Ahorra batería en pantallas OLED.</string>
     <string name="egg_two_more">Dos veces más…</string>
     <string name="egg_one_more">Una vez más…</string>
 
@@ -117,12 +110,6 @@
 
     <string name="web_open_external">Abrir en el navegador</string>
 
-    <string name="settings_ambience">Superficie de la cabecera</string>
-    <string name="ambience_snow">Nieve</string>
-    <string name="ambience_maze">Laberinto</string>
-    <string name="ambience_circuit">Circuito</string>
-    <string name="ambience_matrix">Lluvia de código</string>
-    <string name="ambience_none">Quieta</string>
 
     <string name="settings_navigation">Navegación</string>
     <string name="settings_floating_nav">Navegación flotante</string>
@@ -191,8 +178,6 @@
     <string name="back">Atrás</string>
     <string name="retry">Reintentar</string>
 
-    <string name="appearance_color">Color</string>
-    <string name="appearance_custom_color">Elegir un color</string>
     <string name="action_optimize_summary">Recompila la app para que ART deje de hacer inlining de los métodos que un módulo necesita hookear</string>
     <string name="modules_scope_framework">Hookea el framework del sistema</string>
     <string name="scope_origin_locked">Fijada por el módulo</string>

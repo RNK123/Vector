@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -29,7 +28,6 @@ import kotlinx.coroutines.launch
  * count in the description, the floating action button that belongs to only one tab, and the
  * selection bar all follow the visible page.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabbedListPanel(
     title: String,

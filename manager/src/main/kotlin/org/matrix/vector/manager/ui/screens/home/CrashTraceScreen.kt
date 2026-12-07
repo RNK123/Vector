@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,7 +50,6 @@ import org.matrix.vector.ui.show
  * The record is read here rather than passed through the route, because the process is quite likely
  * to have died since the card was drawn — that is, after all, the subject.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CrashTraceScreen(onNavigateBack: () -> Unit) {
     val context = LocalContext.current

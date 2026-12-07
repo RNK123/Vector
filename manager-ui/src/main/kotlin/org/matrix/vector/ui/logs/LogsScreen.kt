@@ -52,7 +52,6 @@ import androidx.compose.material.icons.rounded.VerticalAlignTop
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.automirrored.rounded.WrapText
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.IconButtonDefaults
@@ -93,6 +92,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -133,7 +133,6 @@ import org.matrix.vector.ui.theme.Mono
  * for. Capabilities the host lacks — configuring verbose logging, exporting, one kind of reset —
  * remove their own controls rather than offer a button that fails.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogsScreen(
     source: LogSource,
@@ -189,6 +188,8 @@ fun LogsScreen(
     val savingLabel = stringResource(R.string.logs_saving)
     val savedLabel = stringResource(R.string.logs_saved)
     val shareLabel = stringResource(R.string.logs_share)
+    val saveFailedLabel = stringResource(R.string.logs_save_failed)
+    val resources = LocalResources.current
     LaunchedEffect(saveState) {
         when (val s = saveState) {
             is LogSaveState.Saving ->
@@ -208,8 +209,8 @@ fun LogsScreen(
                 // this arrives — the document could not be opened, or the transaction did not
                 // complete — read very differently to someone trying to file a report.
                 snackbars.show(
-                    if (s.message.isNullOrBlank()) context.getString(R.string.logs_save_failed)
-                    else context.getString(R.string.logs_save_failed_reason, s.message),
+                    if (s.message.isNullOrBlank()) saveFailedLabel
+                    else resources.getString(R.string.logs_save_failed_reason, s.message),
                     SnackbarTone.Failure,
                 )
                 viewModel.consumeSaveState()
@@ -330,7 +331,6 @@ fun LogsScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogPane(
     tab: LogTab,
@@ -488,7 +488,6 @@ private fun LogPane(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogList(
     tab: LogTab,
@@ -748,7 +747,6 @@ private fun ActiveFilterRow(
  * A half sheet, matching the filter sheet next to it, because these are the same kind of thing:
  * something you open, change, and dismiss. Rows the host cannot back are simply absent.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogSettingsSheet(
     viewModel: LogsViewModel,
@@ -994,7 +992,6 @@ private fun LogEmptyState(icon: ImageVector, title: String, body: String) {
 }
 
 /** Levels and tags the file actually contains, with their counts. Never a hardcoded list. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogFilterSheet(
     state: LogPaneState,

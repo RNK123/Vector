@@ -15,6 +15,7 @@ import org.matrix.vector.manager.data.model.AppInfo
 import org.matrix.vector.manager.data.model.ModuleDetectionCache
 import org.matrix.vector.manager.data.model.versionCodeCompat
 import org.matrix.vector.manager.ipc.DaemonClient
+import org.matrix.vector.ui.module.PER_USER_RANGE
 import org.matrix.vector.manager.logW
 import org.matrix.vector.ui.module.MATCH_ANY_USER
 
@@ -178,7 +179,6 @@ class AppRepository(
         }
 
         val packages = result.getOrNull() ?: emptyList()
-        val PER_USER_RANGE = 100000
 
         val appList =
             packages.mapNotNull { pkg ->

@@ -226,10 +226,11 @@ object ServiceLocator {
     /** Called from the activity. Safe to call repeatedly; later calls are ignored. */
     fun attach(context: Context) {
         if (appContext != null) return
-        appContext = context.applicationContext ?: context
+        val app = context.applicationContext ?: context
+        appContext = app
         // Before anything else that could fail. Nothing below is load-bearing for it, and a crash
         // during startup is exactly the one that is hardest to catch on a cable.
-        CrashRecorder.install(appContext!!)
+        CrashRecorder.install(app)
 
         // Coil is configured by hand rather than through its manifest hooks, for the same reason
         // OkHttp is: parasitically this app's manifest is never installed, so nothing that

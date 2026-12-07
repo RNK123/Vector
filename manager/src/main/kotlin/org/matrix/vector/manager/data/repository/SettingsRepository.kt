@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
+import org.matrix.vector.ui.appearance.AppearanceSettings
 import org.matrix.vector.ui.net.NetworkSettings
 import org.matrix.vector.ui.store.RepoVersion
 import org.matrix.vector.ui.store.StoreInstall
@@ -22,19 +23,19 @@ import org.matrix.vector.ui.store.StoreSettings
  * which parasitically happens far more often than a user would expect since the host is
  * `com.android.shell`.
  */
-class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
+class SettingsRepository(context: Context) : AppearanceSettings, StoreSettings, NetworkSettings {
     private val prefs: SharedPreferences =
         context.getSharedPreferences("vector_settings", Context.MODE_PRIVATE)
 
     // Theme Settings
     private val _themeMode = MutableStateFlow(prefs.getString("theme_mode", "system") ?: "system")
-    val themeMode: StateFlow<String> = _themeMode.asStateFlow()
+    override val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _dynamicColor = MutableStateFlow(prefs.getBoolean("dynamic_color", true))
-    val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
+    override val dynamicColor: StateFlow<Boolean> = _dynamicColor.asStateFlow()
 
     private val _amoledBlack = MutableStateFlow(prefs.getBoolean("amoled_black", false))
-    val amoledBlack: StateFlow<Boolean> = _amoledBlack.asStateFlow()
+    override val amoledBlack: StateFlow<Boolean> = _amoledBlack.asStateFlow()
 
     /**
      * The colour every other colour is derived from, when dynamic colour is off.
@@ -43,11 +44,11 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
      * survives a reinstall and does not depend on the preset list staying the same order.
      */
     private val _seedColor = MutableStateFlow(prefs.getInt("seed_color", DEFAULT_SEED_COLOR))
-    val seedColor: StateFlow<Int> = _seedColor.asStateFlow()
+    override val seedColor: StateFlow<Int> = _seedColor.asStateFlow()
 
-    fun setSeedColor(argb: Int) {
-        prefs.edit().putInt("seed_color", argb).apply()
-        _seedColor.value = argb
+    override fun setSeedColor(value: Int) {
+        prefs.edit().putInt("seed_color", value).apply()
+        _seedColor.value = value
     }
 
     // Updates & Network
@@ -251,7 +252,7 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
     /** Which living surface the status header draws. See AmbienceKind. */
     private val _headerAmbience =
         MutableStateFlow(prefs.getString("header_ambience", DEFAULT_AMBIENCE) ?: DEFAULT_AMBIENCE)
-    val headerAmbience: StateFlow<String> = _headerAmbience.asStateFlow()
+    override val headerAmbience: StateFlow<String> = _headerAmbience.asStateFlow()
 
     private val _updateVariant =
         MutableStateFlow(prefs.getString("update_variant", "release") ?: "release")
@@ -296,7 +297,7 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
         prefs.edit().putFloat("ambience_speed_$kind", value).apply()
     }
 
-    fun setHeaderAmbience(key: String) {
+    override fun setHeaderAmbience(key: String) {
         prefs.edit().putString("header_ambience", key).apply()
         _headerAmbience.value = key
     }
@@ -496,19 +497,19 @@ class SettingsRepository(context: Context) : StoreSettings, NetworkSettings {
         prefs.edit().putFloat("floating_nav_y", fraction).apply()
     }
 
-    fun setThemeMode(mode: String) {
-        prefs.edit().putString("theme_mode", mode).apply()
-        _themeMode.value = mode
+    override fun setThemeMode(value: String) {
+        prefs.edit().putString("theme_mode", value).apply()
+        _themeMode.value = value
     }
 
-    fun setDynamicColor(enabled: Boolean) {
-        prefs.edit().putBoolean("dynamic_color", enabled).apply()
-        _dynamicColor.value = enabled
+    override fun setDynamicColor(value: Boolean) {
+        prefs.edit().putBoolean("dynamic_color", value).apply()
+        _dynamicColor.value = value
     }
 
-    fun setAmoledBlack(enabled: Boolean) {
-        prefs.edit().putBoolean("amoled_black", enabled).apply()
-        _amoledBlack.value = enabled
+    override fun setAmoledBlack(value: Boolean) {
+        prefs.edit().putBoolean("amoled_black", value).apply()
+        _amoledBlack.value = value
     }
 
     override fun setUpdateChannel(channel: String) {

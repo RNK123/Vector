@@ -103,9 +103,16 @@ public final class XSharedPreferences implements SharedPreferences {
                         } else if (SELinuxHelper.getAppDataFileService().checkFileExists(pathStr + ".bak")) {
                             continue;
                         }
-                        PrefsData data = sWatcherKeyInstances.get(key);
+                        PrefsData data;
+                        synchronized (sWatcherKeyInstances) {
+                            data = sWatcherKeyInstances.get(key);
+                        }
                         if (data != null && data.hasChanged()) {
-                            for (OnSharedPreferenceChangeListener l : data.mPrefs.mListeners.keySet()) {
+                            java.util.List<OnSharedPreferenceChangeListener> snapshot;
+                            synchronized (data.mPrefs) {
+                                snapshot = new java.util.ArrayList<>(data.mPrefs.mListeners.keySet());
+                            }
+                            for (OnSharedPreferenceChangeListener l : snapshot) {
                                 try {
                                     l.onSharedPreferenceChanged(data.mPrefs, null);
                                 } catch (Throwable t) {
@@ -224,10 +231,12 @@ public final class XSharedPreferences implements SharedPreferences {
             for (WatchKey key : sWatcherKeyInstances.keySet()) {
                 atLeastOneValid |= key.isValid();
             }
-            if (!atLeastOneValid) {
+            if (!atLeastOneValid && sWatcher != null) {
                 try {
                     sWatcher.close();
                 } catch (Exception ignore) {
+                } finally {
+                    sWatcher = null;
                 }
             }
         }

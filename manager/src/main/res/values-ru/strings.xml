@@ -81,13 +81,6 @@
         <item quantity="other">%1$d дней тишины</item>
     </plurals>
     <string name="appearance_title">Оформление</string>
-    <string name="appearance_theme">Тема</string>
-    <string name="appearance_theme_system">Как в системе</string>
-    <string name="appearance_theme_light">Светлая</string>
-    <string name="appearance_theme_dark">Тёмная</string>
-    <string name="appearance_dynamic_color">Цвета из обоев</string>
-    <string name="appearance_amoled">Чёрный фон в тёмной теме</string>
-    <string name="appearance_amoled_summary">Экономит заряд на OLED-экранах.</string>
     <string name="egg_two_more">Ещё два раза…</string>
     <string name="egg_one_more">Ещё раз…</string>
     <string name="modules_empty">Модули не установлены.</string>
@@ -116,12 +109,6 @@
     <string name="modules_api_behind">Собран под libxposed API %1$d. В API %2$d интерфейс изменился, поэтому модуль может работать не полностью.</string>
     <string name="modules_no_daemon">Vector не запущен, поэтому список модулей недоступен. Откройте состояние системы с главного экрана, чтобы узнать причину.</string>
     <string name="web_open_external">Открыть в браузере</string>
-    <string name="settings_ambience">Фон заголовка</string>
-    <string name="ambience_snow">Снег</string>
-    <string name="ambience_maze">Лабиринт</string>
-    <string name="ambience_circuit">Схема</string>
-    <string name="ambience_matrix">Цифровой дождь</string>
-    <string name="ambience_none">Без анимации</string>
     <string name="settings_navigation">Навигация</string>
     <string name="settings_floating_nav">Плавающая навигация</string>
     <string name="settings_floating_nav_summary">Заменяет панель навигации маленьким шариком, который можно перетащить куда угодно. Удерживайте его, чтобы развернуть разделы веером, или коснитесь, чтобы они остались открытыми.</string>
@@ -187,8 +174,6 @@
     <string name="action_uninstall_failed">Не удалось удалить %1$s.</string>
     <string name="back">Назад</string>
     <string name="retry">Повторить</string>
-    <string name="appearance_color">Цвет</string>
-    <string name="appearance_custom_color">Выбрать цвет</string>
     <string name="action_optimize_summary">Перекомпилирует приложение, чтобы ART перестал встраивать методы, которые нужны модулю</string>
     <string name="modules_scope_framework">Перехватывает системный фреймворк</string>
     <string name="scope_origin_locked">Задано модулем</string>

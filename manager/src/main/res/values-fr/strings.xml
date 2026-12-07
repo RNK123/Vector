@@ -79,13 +79,6 @@
     </plurals>
 
     <string name="appearance_title">Apparence</string>
-    <string name="appearance_theme">Thème</string>
-    <string name="appearance_theme_system">Suivre le système</string>
-    <string name="appearance_theme_light">Clair</string>
-    <string name="appearance_theme_dark">Sombre</string>
-    <string name="appearance_dynamic_color">Couleurs du fond d\'écran</string>
-    <string name="appearance_amoled">Noir pur en thème sombre</string>
-    <string name="appearance_amoled_summary">Économise la batterie sur les écrans OLED.</string>
     <string name="egg_two_more">Encore deux fois…</string>
     <string name="egg_one_more">Encore une fois…</string>
 
@@ -117,12 +110,6 @@
 
     <string name="web_open_external">Ouvrir dans le navigateur</string>
 
-    <string name="settings_ambience">Surface de l\'en-tête</string>
-    <string name="ambience_snow">Neige</string>
-    <string name="ambience_maze">Labyrinthe</string>
-    <string name="ambience_circuit">Circuit</string>
-    <string name="ambience_matrix">Pluie de code</string>
-    <string name="ambience_none">Immobile</string>
 
     <string name="settings_navigation">Navigation</string>
     <string name="settings_floating_nav">Navigation flottante</string>
@@ -191,8 +178,6 @@
     <string name="back">Retour</string>
     <string name="retry">Réessayer</string>
 
-    <string name="appearance_color">Couleur</string>
-    <string name="appearance_custom_color">Choisir une couleur</string>
     <string name="action_optimize_summary">Recompile l\'application pour qu\'ART cesse d\'inliner les méthodes qu\'un module doit hooker</string>
     <string name="modules_scope_framework">Hooke le framework système</string>
     <string name="scope_origin_locked">Fixé par le module</string>

@@ -15,7 +15,7 @@ object VectorServiceClient : IFrameworkService, IBinder.DeathRecipient {
 
     private const val TAG = "VectorServiceClient"
 
-    private var service: IFrameworkService? = null
+    @Volatile private var service: IFrameworkService? = null
     var processName: String = ""
         private set
 
@@ -83,7 +83,8 @@ object VectorServiceClient : IFrameworkService, IBinder.DeathRecipient {
     }
 
     override fun binderDied() {
-        service?.asBinder()?.unlinkToDeath(this, 0)
+        val current = service
         service = null
+        current?.asBinder()?.unlinkToDeath(this, 0)
     }
 }

@@ -221,7 +221,7 @@ object CliHandler {
         if (dbFile.exists()) dbFile.delete()
 
         // VACUUM INTO creates a consistent, defragmented copy without long-term locking.
-        ModuleDatabase.dbHelper.writableDatabase.execSQL("VACUUM INTO '$path'")
+        ModuleDatabase.dbHelper.writableDatabase.execSQL("VACUUM INTO ?", arrayOf(path))
         "Database backed up successfully to: $path"
       }
       "restore" -> {
@@ -234,6 +234,8 @@ object CliHandler {
 
         val currentDbPath = ModuleDatabase.dbHelper.readableDatabase.path
         ModuleDatabase.dbHelper.close()
+        File("$currentDbPath-wal").delete()
+        File("$currentDbPath-shm").delete()
         sourceFile.copyTo(File(currentDbPath), overwrite = true)
 
         ConfigCache.requestCacheUpdate()
@@ -274,7 +276,7 @@ object CliHandler {
         ManagerService.startNewLogPart(verbose)
         "Logs cleared successfully."
       }
-      // "stream" is handled in SystemServerService.kt to attach the FileDescriptor
+      // "stream" is handled in CliSocketServer.kt to attach the FileDescriptor
       else -> throw IllegalArgumentException("Unknown log action: ${request.action}")
     }
   }

@@ -135,13 +135,6 @@
     </plurals>
     <!-- Home appearance sheet. Settings live beside what they change, not in one heap. -->
     <string name="appearance_title">Wygląd</string>
-    <string name="appearance_theme">Motyw</string>
-    <string name="appearance_theme_system">Zgodny z systemem</string>
-    <string name="appearance_theme_light">Jasny</string>
-    <string name="appearance_theme_dark">Ciemny</string>
-    <string name="appearance_dynamic_color">Kolory tapety</string>
-    <string name="appearance_amoled">Prawdziwy czarny w trybie ciemnym</string>
-    <string name="appearance_amoled_summary">Oszczędza energię na ekranach OLED.</string>
     <string name="egg_two_more">Jeszcze dwa razy…</string>
     <string name="egg_one_more">Jeszcze raz…</string>
     <!-- Modules -->
@@ -200,12 +193,6 @@
     <!-- Built-in web viewer -->
     <string name="web_open_external">Otwórz w przeglądarce</string>
     <!-- The status header's living surface -->
-    <string name="settings_ambience">Powierzchnia nagłówka</string>
-    <string name="ambience_snow">Śnieg</string>
-    <string name="ambience_maze">Labirynt</string>
-    <string name="ambience_circuit">Obwód</string>
-    <string name="ambience_matrix">Deszcz kodu</string>
-    <string name="ambience_none">Nieruchoma</string>
     <!-- Settings: where the panels live. Nothing on Android teaches a long press on a bar. -->
     <string name="settings_navigation">Nawigacja</string>
     <string name="settings_floating_nav">Pływająca nawigacja</string>
@@ -294,8 +281,6 @@
     <!-- Generic -->
     <string name="back">Wstecz</string>
     <string name="retry">Spróbuj ponownie</string>
-    <string name="appearance_color">Kolor</string>
-    <string name="appearance_custom_color">Wybierz kolor</string>
     <string name="action_optimize_summary">Ponownie kompiluje aplikację, aby ART przestał wbudowywać metody, których moduł potrzebuje do podłączenia</string>
     <string name="modules_scope_framework">Podłącza się do frameworka systemu</string>
     <string name="scope_origin_locked">Ustalone przez moduł</string>

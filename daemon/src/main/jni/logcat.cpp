@@ -103,15 +103,20 @@ size_t Logcat::FastWrite(const AndroidLogEntry& entry, int fd) {
 
     // Format fixed-width metadata
     size_t t_len = strftime(time_buf, sizeof(time_buf), "%Y-%m-%dT%H:%M:%S", &tm_info);
+    char prio_char = (entry.priority >= 0 && static_cast<size_t>(entry.priority) < kLogChar.size())
+                         ? kLogChar[entry.priority]
+                         : '?';
     int m_len = snprintf(meta_buf, sizeof(meta_buf), ".%03ld %8d:%6d:%6d %c/%-15.*s ] ",
-                         entry.tv_nsec / 1000000, entry.uid, entry.pid, entry.tid,
-                         kLogChar[entry.priority], (int)entry.tagLen, entry.tag);
+                         entry.tv_nsec / 1000000, entry.uid, entry.pid, entry.tid, prio_char,
+                         (int)entry.tagLen, entry.tag);
+    size_t m_len_clamped =
+        (m_len < 0) ? 0 : std::min<size_t>(static_cast<size_t>(m_len), sizeof(meta_buf) - 1);
 
     // Ensure line has a trailing newline
     bool add_nl = (entry.messageLen == 0 || entry.message[entry.messageLen - 1] != '\n');
     struct iovec iov[5] = {{(void*)"[ ", 2},
                            {time_buf, t_len},
-                           {meta_buf, (size_t)m_len},
+                           {meta_buf, m_len_clamped},
                            {(void*)entry.message, entry.messageLen},
                            {(void*)"\n", add_nl ? 1U : 0U}};
 
@@ -136,8 +141,12 @@ void Logcat::RefreshFd(bool is_verbose) {
         write(fd_obj, buf, len);
     }
 
-    // Call Kotlin refreshFd(boolean) to get a new detatched FD
+    // Call Kotlin refreshFd(boolean) to get a new detached FD
     int new_fd = env_->CallIntMethod(thiz_, refresh_fd_method_, is_verbose ? JNI_TRUE : JNI_FALSE);
+    if (env_->ExceptionCheck()) {
+        env_->ExceptionClear();
+        new_fd = -1;
+    }
     fd_obj.reset(new_fd);  // UniqueFd handles closing the old FD
     part++;
     if (is_verbose)
@@ -217,6 +226,10 @@ void Logcat::Run() {
         // tail=10 on reconnect ensures that if the logger crashes, we resume with the last 10 lines
         // of context to help debug the crash itself.
         auto* list = android_logger_list_alloc(0, tail, 0);
+        if (!list) {
+            OnCrash(errno);
+            continue;
+        }
         tail = 10;
 
         for (log_id_t id : {LOG_ID_MAIN, LOG_ID_CRASH}) {
@@ -238,8 +251,9 @@ void Logcat::Run() {
                 RefreshFd(true);
         }
 
+        int read_err = errno;
         android_logger_list_free(list);
-        OnCrash(errno);
+        OnCrash(read_err);
     }
 }
 

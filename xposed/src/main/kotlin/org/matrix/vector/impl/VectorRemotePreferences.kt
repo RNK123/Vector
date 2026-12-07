@@ -41,8 +41,7 @@ internal class VectorRemotePreferences(service: IModuleService, group: String) :
                 }
 
                 if (bundle.containsKey("delete")) {
-                    val deletes =
-                        bundle.getSerializableCompat<Set<String>>("delete") as? Set<String>
+                    val deletes = bundle.getSerializableCompat<Set<String>>("delete")
                     if (deletes != null) {
                         changes.addAll(deletes)
                         for (key in deletes) {
@@ -52,19 +51,17 @@ internal class VectorRemotePreferences(service: IModuleService, group: String) :
                 }
 
                 if (bundle.containsKey("put")) {
-                    val puts =
-                        bundle.getSerializableCompat<Map<String, Any>>("put") as? Map<String, Any>
+                    val puts = bundle.getSerializableCompat<Map<String, Any>>("put")
                     if (puts != null) {
                         map.putAll(puts)
                         changes.addAll(puts.keys)
                     }
                 }
 
-                synchronized(listeners) {
-                    for (key in changes) {
-                        listeners.forEach { listener ->
-                            listener.onSharedPreferenceChanged(this@VectorRemotePreferences, key)
-                        }
+                val snapshot = synchronized(listeners) { listeners.toList() }
+                for (key in changes) {
+                    snapshot.forEach { listener ->
+                        listener.onSharedPreferenceChanged(this@VectorRemotePreferences, key)
                     }
                 }
             }
@@ -74,8 +71,7 @@ internal class VectorRemotePreferences(service: IModuleService, group: String) :
         try {
             val output = service.requestRemotePreferences(group, callback)
             if (output.containsKey("map")) {
-                val initialMap =
-                    output.getSerializableCompat<Map<String, Any>>("map") as? Map<String, Any>
+                val initialMap = output.getSerializableCompat<Map<String, Any>>("map")
                 if (initialMap != null) {
                     map.putAll(initialMap)
                 }

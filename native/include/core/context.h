@@ -20,9 +20,6 @@
 
 namespace vector::native {
 
-// Forward declaration from another module.
-class ConfigBridge;
-
 /**
  * @class Context
  * @brief Manages the global state and core operations of the native library.
@@ -180,13 +177,12 @@ protected:
     bool FindAndCall(JNIEnv *env, std::string_view method_name, std::string_view method_sig,
                      Args &&...args) const {
         if (!entry_class_) {
-            LOGE("Cannot call method '{}', entry class is null", method_name.data());
+            LOGE("Cannot call method '{}', entry class is null", method_name);
             return false;
         }
         jmethodID mid = lsplant::JNI_GetStaticMethodID(env, entry_class_, method_name, method_sig);
         if (!mid) {
-            LOGE("Static method '{}' with signature '{}' not found", method_name.data(),
-                 method_sig.data());
+            LOGE("Static method '{}' with signature '{}' not found", method_name, method_sig);
             return false;
         }
         env->CallStaticVoidMethod(entry_class_, mid,
@@ -196,7 +192,7 @@ protected:
         // This asks Java to render it and logs the result under our own tag, which is the only
         // place the stack still exists to be read.
         if (auto trace = lsplant::ClearException(env)) {
-            LOGE("Java entry '{}' threw:\n{}", method_name.data(),
+            LOGE("Java entry '{}' threw:\n{}", method_name,
                  lsplant::JUTFString(env, trace.get()).get());
             return false;
         }

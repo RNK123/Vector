@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -73,7 +73,6 @@ import org.matrix.vector.ui.show
  *   `com.android.shell`, with no root of its own — so that path goes out through `su`, where a
  *   refusal is an answer the reader can act on rather than a fault.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TroubleshootScreen(
     onNavigateBack: () -> Unit,
@@ -204,6 +203,7 @@ fun TroubleshootScreen(
                     title = stringResource(R.string.report_step_crashed),
                     body = stringResource(R.string.report_step_crashed_body),
                 ) {
+                    val resources = LocalResources.current
                     Column {
                         // Root can read the folder the manager cannot, so this works with no
                         // computer in the room — which is the situation the whole step exists for.
@@ -214,7 +214,7 @@ fun TroubleshootScreen(
                                     result
                                         .onSuccess {
                                             snackbars.show(
-                                                context.getString(R.string.report_saved_to, it),
+                                                resources.getString(R.string.report_saved_to, it),
                                                 SnackbarTone.Success,
                                             )
                                         }
@@ -228,7 +228,7 @@ fun TroubleshootScreen(
                                                     ?.let { ": $it" }
                                                     .orEmpty()
                                             snackbars.show(
-                                                context.getString(
+                                                resources.getString(
                                                     R.string.report_root_refused,
                                                     detail,
                                                 ),

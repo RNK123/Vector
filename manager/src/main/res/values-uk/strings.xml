@@ -89,13 +89,6 @@
     </plurals>
 
     <string name="appearance_title">Вигляд</string>
-    <string name="appearance_theme">Тема</string>
-    <string name="appearance_theme_system">Як у системі</string>
-    <string name="appearance_theme_light">Світла</string>
-    <string name="appearance_theme_dark">Темна</string>
-    <string name="appearance_dynamic_color">Кольори зі шпалер</string>
-    <string name="appearance_amoled">Чистий чорний у темній темі</string>
-    <string name="appearance_amoled_summary">Заощаджує заряд на екранах OLED.</string>
     <string name="egg_two_more">Ще два рази…</string>
     <string name="egg_one_more">Ще раз…</string>
 
@@ -127,12 +120,6 @@
 
     <string name="web_open_external">Відкрити в браузері</string>
 
-    <string name="settings_ambience">Поверхня заголовка</string>
-    <string name="ambience_snow">Сніг</string>
-    <string name="ambience_maze">Лабіринт</string>
-    <string name="ambience_circuit">Схема</string>
-    <string name="ambience_matrix">Дощ із коду</string>
-    <string name="ambience_none">Нерухома</string>
 
     <string name="settings_navigation">Навігація</string>
     <string name="settings_floating_nav">Плаваюча навігація</string>
@@ -203,8 +190,6 @@
     <string name="back">Назад</string>
     <string name="retry">Повторити</string>
 
-    <string name="appearance_color">Колір</string>
-    <string name="appearance_custom_color">Вибрати колір</string>
     <string name="action_optimize_summary">Перекомпільовує застосунок, щоб ART перестав вбудовувати методи, які модулю потрібно перехопити</string>
     <string name="modules_scope_framework">Перехоплює системний фреймворк</string>
     <string name="scope_origin_locked">Задано модулем</string>

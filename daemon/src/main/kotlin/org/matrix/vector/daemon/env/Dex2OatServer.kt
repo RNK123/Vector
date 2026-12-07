@@ -186,7 +186,10 @@ object Dex2OatServer {
             }
           }
         }
-        .onFailure { dex2oatArray[dex2oatArray.indexOf(path)] = null }
+        .onFailure {
+          val idx = dex2oatArray.indexOf(path)
+          if (idx >= 0) dex2oatArray[idx] = null
+        }
   }
 
   private fun notMounted(): Boolean {

@@ -4,9 +4,9 @@
 #include <linux/elf.h>
 
 #include <map>
+#include <mutex>
 #include <string>
 #include <string_view>
-#include <vector>
 
 /**
  * @file elf_image.h
@@ -56,7 +56,7 @@ public:
      */
     template <typename T = void *>
         requires(std::is_pointer_v<T>)
-    const T getSymbAddress(std::string_view name) const {
+    T getSymbAddress(std::string_view name) const {
         // Pre-calculate hashes for efficiency.
         auto gnu_hash = GnuHash(name);
         auto elf_hash = ElfHash(name);
@@ -80,7 +80,7 @@ public:
      */
     template <typename T = void *>
         requires(std::is_pointer_v<T>)
-    const T getSymbPrefixFirstAddress(std::string_view prefix) const {
+    T getSymbPrefixFirstAddress(std::string_view prefix) const {
         auto offset = prefixLookupFirst(prefix);
         if (offset > 0 && base_ != nullptr) {
             return reinterpret_cast<T>(reinterpret_cast<uintptr_t>(base_) + offset - bias_);
@@ -122,8 +122,6 @@ private:
     ElfW(Addr) gnuLookup(std::string_view name, uint32_t hash) const;
     // Looks up a symbol offset via a linear scan of the .symtab section.
     ElfW(Addr) linearLookup(std::string_view name) const;
-    // Finds all symbol offsets with a given name via a linear scan.
-    std::vector<ElfW(Addr)> linearRangeLookup(std::string_view name) const;
     // Finds the first symbol offset whose name starts with the given prefix.
     ElfW(Addr) prefixLookupFirst(std::string_view prefix) const;
 
@@ -169,13 +167,13 @@ private:
 
     // For stripped binaries with .gnu_debugdata
     std::string elf_debugdata_;
-    ElfW(Ehdr) *header_debugdata_ = nullptr;
     ElfW(Sym) *symtab_start_ = nullptr;
     ElfW(Off) symtab_count_ = 0;
     const char *symtab_str_start_ = nullptr;
 
     // Lazily-initialized map for fast linear lookups.
     // `mutable` allows init in const methods.
+    mutable std::once_flag symtabs_once_;
     mutable std::map<std::string_view, ElfW(Sym) *> symtabs_;
 };
 

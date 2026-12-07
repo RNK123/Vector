@@ -3,6 +3,7 @@
 
 #include <android/log.h>
 #include <errno.h>
+#include <string.h>
 
 #ifndef LOG_TAG
 #define LOG_TAG    "VectorNativeDaemon"
@@ -14,6 +15,8 @@
 #define LOGI(...) 0
 #define LOGW(...) 0
 #define LOGE(...) 0
+#define LOGF(...) 0
+#define PLOGE(...) 0
 #else
 #ifndef NDEBUG
 #define LOGD(fmt, ...)                                                                             \

@@ -34,16 +34,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.automirrored.rounded.AddToHomeScreen
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FilterAlt
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -58,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -89,6 +86,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -145,7 +143,6 @@ import org.matrix.vector.ui.theme.Mono
  * and the reader's to change from the appearance sheet. In a quiet stretch the page honestly reads
  * *7 commits by 4 people*, which is real information about the project; a rolling N would hide that.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenStatus: () -> Unit,
@@ -189,8 +186,8 @@ fun HomeScreen(
     // Four taps on the wordmark, with the remaining count announced from the second. Two taps
     // could be an accident; past that the reader is clearly poking at it, so the app plays along
     // rather than keeping a secret nobody would find.
-    var brandTaps by remember { mutableStateOf(0) }
-    var lastBrandTapAt by remember { mutableStateOf(0L) }
+    var brandTaps by remember { mutableIntStateOf(0) }
+    var lastBrandTapAt by remember { mutableLongStateOf(0L) }
     val twoMore = stringResource(R.string.egg_two_more)
     val oneMore = stringResource(R.string.egg_one_more)
     val haptics = LocalHapticFeedback.current
@@ -731,12 +728,12 @@ private fun QuarterHeadline(feed: CommunityFeed, windowChanged: Boolean) {
             )
         } else {
             val commits =
-                context.resources.getQuantityString(
+                pluralStringResource(
                     R.plurals.home_commit_count,
                     feed.commitCount,
                     feed.commitCount,
                 )
-            val by = context.resources.getQuantityString(R.plurals.home_people_count, people, people)
+            val by = pluralStringResource(R.plurals.home_people_count, people, people)
             val since =
                 DateFormat.getDateInstance(DateFormat.MEDIUM, currentLocale())
                     .format(Date(feed.windowStartEpochSeconds * 1000))

@@ -1,4 +1,5 @@
-# Extract the directory path and change directory 
+#!/system/bin/sh
+# Extract the directory path and change directory
 MODDIR="${0%/*}"
 cd "$MODDIR" || exit 1
 

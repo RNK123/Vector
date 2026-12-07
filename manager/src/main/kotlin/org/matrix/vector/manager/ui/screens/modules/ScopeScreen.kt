@@ -57,7 +57,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,6 +83,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -140,7 +140,6 @@ class ScopeViewModelFactory(private val packageName: String, private val userId:
  * draft the user builds up, and applying is a deliberate act with its size stated — *3 to add, 1
  * to remove*.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScopeScreen(
     packageName: String,
@@ -170,13 +169,14 @@ fun ScopeScreen(
     val snackbars = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scopeSaved = stringResource(R.string.scope_backup_done)
     val scopeFailed = stringResource(R.string.scope_backup_failed)
 
     fun report(result: PackageActionResult) {
         val text =
-            result.argument?.let { context.getString(result.messageRes, it) }
-                ?: context.getString(result.messageRes)
+            result.argument?.let { resources.getString(result.messageRes, it) }
+                ?: resources.getString(result.messageRes)
         scope.launch { snackbars.show(text, result.tone) }
     }
 
@@ -883,7 +883,6 @@ private fun ScopeSortMenu(
 }
 
 /** The shell all three of this screen's sheets share, so they cannot drift apart. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScopeSheet(
     title: String,

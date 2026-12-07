@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Waves
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +53,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected as semanticsSelected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,7 +78,6 @@ import org.matrix.vector.ui.theme.ThemeMode
  * Shared: a host supplies its [AppearanceSettings] and this is the whole appearance surface it
  * needs. A host with more to offer wraps this and adds its own sections around it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceSheet(
     settings: AppearanceSettings,
@@ -195,6 +196,7 @@ private fun ColorSection(
         if (supportsDynamic) {
             SourceSwatch(
                 selected = dynamicColor,
+                contentDescription = stringResource(R.string.appearance_dynamic_color),
                 onClick = {
                     onDynamic(true)
                     wheelOpen = false
@@ -202,7 +204,7 @@ private fun ColorSection(
             ) {
                 Icon(
                     Icons.Rounded.AutoAwesome,
-                    contentDescription = stringResource(R.string.appearance_dynamic_color),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(20.dp),
                 )
@@ -225,19 +227,18 @@ private fun ColorSection(
         SourceSwatch(
             selected = custom,
             fill = if (custom) MaterialTheme.colorScheme.primary else null,
+            contentDescription = stringResource(R.string.appearance_custom_color),
             onClick = {
                 onDynamic(false)
                 wheelOpen = !wheelOpen
             },
         ) {
-            if (!custom) {
-                Icon(
-                    Icons.Rounded.Colorize,
-                    contentDescription = stringResource(R.string.appearance_custom_color),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            Icon(
+                Icons.Rounded.Colorize,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 
@@ -273,6 +274,7 @@ private fun SourceSwatch(
     selected: Boolean,
     onClick: () -> Unit,
     fill: Color? = null,
+    contentDescription: String? = null,
     content: @Composable () -> Unit,
 ) {
     val ring by
@@ -287,10 +289,13 @@ private fun SourceSwatch(
                 .padding(4.dp)
                 .clip(CircleShape)
                 .background(fill ?: MaterialTheme.colorScheme.surfaceContainerHighest)
-                .clickable(onClick = onClick),
+                .clickable(onClick = onClick)
+                .semantics {
+                    if (contentDescription != null) this.contentDescription = contentDescription
+                    this.semanticsSelected = selected
+                },
         contentAlignment = Alignment.Center,
     ) {
-        content()
         if (selected) {
             Icon(
                 Icons.Rounded.Check,
@@ -300,6 +305,8 @@ private fun SourceSwatch(
                     else MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(20.dp),
             )
+        } else {
+            content()
         }
     }
 }

@@ -111,6 +111,10 @@ lsplant::ScopedLocalRef<jclass> Context::FindClassFromLoader(JNIEnv *env, jobjec
     }
     static const auto dex_class_loader_class =
         lsplant::JNI_NewGlobalRef(env, lsplant::JNI_FindClass(env, "dalvik/system/DexClassLoader"));
+    if (!dex_class_loader_class) {
+        LOGE("Could not find dalvik/system/DexClassLoader.");
+        return {env, nullptr};
+    }
     static jmethodID load_class_mid = lsplant::JNI_GetMethodID(
         env, dex_class_loader_class, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
     if (!load_class_mid) {
@@ -119,7 +123,8 @@ lsplant::ScopedLocalRef<jclass> Context::FindClassFromLoader(JNIEnv *env, jobjec
     }
 
     if (load_class_mid) {
-        auto name_str = lsplant::JNI_NewStringUTF(env, class_name.data());
+        std::string name_copy(class_name);
+        auto name_str = lsplant::JNI_NewStringUTF(env, name_copy.c_str());
         auto result = lsplant::JNI_CallObjectMethod(env, class_loader, load_class_mid, name_str);
         if (result) {
             return result;
@@ -132,7 +137,7 @@ lsplant::ScopedLocalRef<jclass> Context::FindClassFromLoader(JNIEnv *env, jobjec
     if (env->ExceptionCheck()) {
         env->ExceptionClear();  // Clear exception to prevent app crash
     }
-    LOGE("Class '{}' not found using the provided class loader.", class_name.data());
+    LOGE("Class '{}' not found using the provided class loader.", class_name);
     return {env, nullptr};
 }
 

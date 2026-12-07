@@ -1,9 +1,7 @@
 package org.matrix.vector.impl.utils
 
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
 import java.util.jar.JarFile
 import pxb.android.axml.AxmlReader
 import pxb.android.axml.AxmlVisitor
@@ -20,9 +18,11 @@ class VectorMetaDataReader private constructor(apk: File) {
 
     init {
         JarFile(apk).use { zip ->
-            val entry = zip.getEntry("AndroidManifest.xml")
+            val entry =
+                zip.getEntry("AndroidManifest.xml")
+                    ?: throw IOException("AndroidManifest.xml not found in $apk")
             zip.getInputStream(entry).use { inputStream ->
-                val reader = AxmlReader(getBytesFromInputStream(inputStream))
+                val reader = AxmlReader(inputStream.readBytes())
                 reader.accept(
                     object : AxmlVisitor() {
                         override fun child(ns: String?, name: String?): NodeVisitor? {
@@ -82,18 +82,6 @@ class VectorMetaDataReader private constructor(apk: File) {
         @Throws(IOException::class)
         fun getMetaData(apk: File): Map<String, Any> {
             return VectorMetaDataReader(apk).metaData
-        }
-
-        @Throws(IOException::class)
-        private fun getBytesFromInputStream(inputStream: InputStream): ByteArray {
-            ByteArrayOutputStream().use { bos ->
-                val b = ByteArray(1024)
-                var n: Int
-                while (inputStream.read(b).also { n = it } != -1) {
-                    bos.write(b, 0, n)
-                }
-                return bos.toByteArray()
-            }
         }
 
         @JvmStatic

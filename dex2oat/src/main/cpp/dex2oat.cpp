@@ -1,4 +1,3 @@
-#include <linux/memfd.h>
 #include <sys/sendfile.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -122,8 +121,13 @@ int main(int argc, char **argv) {
 
     // 1. Get original dex2oat binary FD
     int sock_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (sock_fd < 0) {
+        PLOGE("socket");
+        return 1;
+    }
     if (connect(sock_fd, reinterpret_cast<struct sockaddr *>(&sock), len)) {
         PLOGE("failed to connect to %s", sock.sun_path + 1);
+        close(sock_fd);
         return 1;
     }
 
@@ -133,11 +137,22 @@ int main(int argc, char **argv) {
     int stock_fd = recv_fd(sock_fd);
     read_int(sock_fd);  // Sync
     close(sock_fd);
+    if (stock_fd < 0) {
+        LOGE("failed to receive stock dex2oat fd");
+        return 1;
+    }
 
     // 2. Get liboat_hook.so FD
     sock_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (sock_fd < 0) {
+        PLOGE("socket");
+        close(stock_fd);
+        return 1;
+    }
     if (connect(sock_fd, reinterpret_cast<struct sockaddr *>(&sock), len)) {
         PLOGE("failed to connect to %s", sock.sun_path + 1);
+        close(sock_fd);
+        close(stock_fd);
         return 1;
     }
 
@@ -154,14 +169,31 @@ int main(int argc, char **argv) {
             // Get the exact size of the original library
             LOGD("Copying %d as mem_fd %d", hooker_fd, mem_fd);
             struct stat st;
-            if (fstat(hooker_fd, &st) == 0) {
+            if (fstat(hooker_fd, &st) == 0 && st.st_size > 0) {
                 // Tell the kernel to copy the entire file directly to the memfd
                 off_t offset = 0;
-                sendfile(mem_fd, hooker_fd, &offset, st.st_size);
-
-                // Swap the old FD with the new memfd
-                close(hooker_fd);
-                hooker_fd = mem_fd;
+                bool copy_ok = true;
+                while (offset < st.st_size) {
+                    ssize_t sent = sendfile(mem_fd, hooker_fd, &offset, st.st_size - offset);
+                    if (sent < 0) {
+                        if (errno == EINTR) continue;
+                        PLOGE("sendfile failed");
+                        copy_ok = false;
+                        break;
+                    }
+                    if (sent == 0) {
+                        LOGE("sendfile returned 0 before EOF");
+                        copy_ok = false;
+                        break;
+                    }
+                }
+                if (copy_ok) {
+                    // Swap the old FD with the new memfd
+                    close(hooker_fd);
+                    hooker_fd = mem_fd;
+                } else {
+                    close(mem_fd);
+                }
             } else {
                 PLOGE("fstat failed");
                 close(mem_fd);
@@ -201,9 +233,11 @@ int main(int argc, char **argv) {
     unsetenv("LD_LIBRARY_PATH");
 
     // Set LD_PRELOAD to point to the hooker library FD
-    std::string preload_val = "LD_PRELOAD=/proc/self/fd/" + std::to_string(hooker_fd);
-    LOGD("Inject oat hook via %s", preload_val.data());
-    setenv("LD_PRELOAD", ("/proc/self/fd/" + std::to_string(hooker_fd)).c_str(), 1);
+    if (hooker_fd >= 0) {
+        std::string hooker_path = "/proc/self/fd/" + std::to_string(hooker_fd);
+        LOGD("Inject oat hook via LD_PRELOAD=%s", hooker_path.c_str());
+        setenv("LD_PRELOAD", hooker_path.c_str(), 1);
+    }
 
     // Pass original argv[0] as DEX2OAT_CMD
     if (argv[0]) {

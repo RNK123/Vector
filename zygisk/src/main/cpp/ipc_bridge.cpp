@@ -48,6 +48,9 @@ public:
 
         if (!s_self_or_null_fn || !s_get_calling_pid_fn || !s_get_calling_uid_fn) {
             LOGW("Could not resolve all IPCThreadState symbols. Caller ID check will be disabled.");
+            s_self_or_null_fn = nullptr;
+            s_get_calling_pid_fn = nullptr;
+            s_get_calling_uid_fn = nullptr;
         } else {
             LOGV("IPCThreadState symbols resolved successfully.");
         }
@@ -145,7 +148,7 @@ void IPCBridge::Initialize(JNIEnv *env) {
     // If any of these fail, the IPC bridge is unusable.
 
     // ServiceManager
-    auto sm_class = lsplant::ScopedLocalRef(env, env->FindClass("android/os/ServiceManager"));
+    auto sm_class = lsplant::JNI_FindClass(env, "android/os/ServiceManager");
     if (!sm_class) {
         LOGE("IPCBridge: ServiceManager class not found!");
         return;
@@ -166,7 +169,7 @@ void IPCBridge::Initialize(JNIEnv *env) {
     }
 
     // IBinder
-    auto ibinder_class = lsplant::ScopedLocalRef(env, env->FindClass("android/os/IBinder"));
+    auto ibinder_class = lsplant::JNI_FindClass(env, "android/os/IBinder");
     if (!ibinder_class) {
         LOGE("IPCBridge: IBinder class not found!");
         return;
@@ -179,7 +182,7 @@ void IPCBridge::Initialize(JNIEnv *env) {
     }
 
     // Binder
-    auto binder_class = lsplant::ScopedLocalRef(env, env->FindClass("android/os/Binder"));
+    auto binder_class = lsplant::JNI_FindClass(env, "android/os/Binder");
     if (!binder_class) {
         LOGE("IPCBridge: Binder class not found!");
         return;
@@ -192,7 +195,7 @@ void IPCBridge::Initialize(JNIEnv *env) {
     }
 
     // Parcel
-    auto parcel_class = lsplant::ScopedLocalRef(env, env->FindClass("android/os/Parcel"));
+    auto parcel_class = lsplant::JNI_FindClass(env, "android/os/Parcel");
     if (!parcel_class) {
         LOGE("IPCBridge: Parcel class not found!");
         return;
@@ -201,8 +204,6 @@ void IPCBridge::Initialize(JNIEnv *env) {
     obtain_method_ =
         lsplant::JNI_GetStaticMethodID(env, parcel_class_, "obtain", "()Landroid/os/Parcel;");
     recycle_method_ = lsplant::JNI_GetMethodID(env, parcel_class_, "recycle", "()V");
-    write_interface_token_method_ = lsplant::JNI_GetMethodID(
-        env, parcel_class_, "writeInterfaceToken", "(Ljava/lang/String;)V");
     write_int_method_ = lsplant::JNI_GetMethodID(env, parcel_class_, "writeInt", "(I)V");
     write_string_method_ =
         lsplant::JNI_GetMethodID(env, parcel_class_, "writeString", "(Ljava/lang/String;)V");
@@ -217,10 +218,16 @@ void IPCBridge::Initialize(JNIEnv *env) {
     read_long_method_ = lsplant::JNI_GetMethodID(env, parcel_class_, "readLong", "()J");
     read_string_method_ =
         lsplant::JNI_GetMethodID(env, parcel_class_, "readString", "()Ljava/lang/String;");
+    if (!obtain_method_ || !recycle_method_ || !write_int_method_ || !write_string_method_ ||
+        !write_strong_binder_method_ || !read_exception_method_ || !read_strong_binder_method_ ||
+        !read_file_descriptor_method_ || !read_int_method_ || !read_long_method_ ||
+        !read_string_method_) {
+        LOGE("IPCBridge: One or more Parcel methods not found!");
+        return;
+    }
 
     // ParcelFileDescriptor
-    auto pfd_class =
-        lsplant::ScopedLocalRef(env, env->FindClass("android/os/ParcelFileDescriptor"));
+    auto pfd_class = lsplant::JNI_FindClass(env, "android/os/ParcelFileDescriptor");
     if (!pfd_class) {
         LOGE("IPCBridge: ParcelFileDescriptor class not found!");
         return;
@@ -318,13 +325,14 @@ bool IPCBridge::IsSystemServerRunning(JNIEnv *env) {
 }
 
 lsplant::ScopedLocalRef<jobject> IPCBridge::RequestSystemServerBinder(
-    JNIEnv *env, std::string bridgeServiceName) {
+    JNIEnv *env, std::string_view bridgeServiceName) {
     if (!initialized_) {
         LOGE("RequestSystemServerBinder failed: IPCBridge not initialized.");
         return {env, nullptr};
     }
 
-    auto service_name = lsplant::ScopedLocalRef(env, env->NewStringUTF(bridgeServiceName.data()));
+    std::string service_name_copy(bridgeServiceName);
+    auto service_name = lsplant::ScopedLocalRef(env, env->NewStringUTF(service_name_copy.c_str()));
     lsplant::ScopedLocalRef<jobject> binder = {env, nullptr};
 
     // The daemon process and system_server specialization run in parallel.
@@ -335,11 +343,11 @@ lsplant::ScopedLocalRef<jobject> IPCBridge::RequestSystemServerBinder(
         binder = lsplant::JNI_CallStaticObjectMethod(env, service_manager_class_,
                                                      get_service_method_, service_name.get());
         if (binder) {
-            LOGI("Got system server binder via {} on attempt {}.", bridgeServiceName.data(), i + 1);
+            LOGI("Got system server binder via {} on attempt {}.", bridgeServiceName, i + 1);
             return binder;
         }
         LOGW("Failed to get system server binder via {}, will retry in 1 second...",
-             bridgeServiceName.data());
+             bridgeServiceName);
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 
@@ -349,10 +357,16 @@ lsplant::ScopedLocalRef<jobject> IPCBridge::RequestSystemServerBinder(
 
 lsplant::ScopedLocalRef<jobject> IPCBridge::RequestManagerBinderFromSystemServer(
     JNIEnv *env, jobject system_server_binder) {
+    if (!initialized_ || !system_server_binder) {
+        return {env, nullptr};
+    }
     ParcelWrapper parcels(env, this);
     auto heartbeat_binder =
         lsplant::ScopedLocalRef(env, env->NewObject(binder_class_, binder_ctor_));
     auto system_name = lsplant::ScopedLocalRef(env, env->NewStringUTF("system"));
+    if (!parcels.data || !parcels.reply || !heartbeat_binder || !system_name) {
+        return {env, nullptr};
+    }
 
     // Populate the request
     lsplant::JNI_CallVoidMethod(env, parcels.data.get(), write_int_method_, getuid());
@@ -390,6 +404,9 @@ std::tuple<int, size_t> IPCBridge::FetchFrameworkDex(JNIEnv *env, jobject binder
     }
 
     ParcelWrapper parcels(env, this);
+    if (!parcels.data || !parcels.reply) {
+        return {-1, 0};
+    }
     bool success =
         lsplant::JNI_CallBooleanMethod(env, binder, transact_method_, kDexTransactionCode,
                                        parcels.data.get(), parcels.reply.get(), 0);
@@ -428,6 +445,9 @@ std::map<std::string, std::string> IPCBridge::FetchObfuscationMap(JNIEnv *env, j
     }
 
     ParcelWrapper parcels(env, this);
+    if (!parcels.data || !parcels.reply) {
+        return result_map;
+    }
     bool success = lsplant::JNI_CallBooleanMethod(env, binder, transact_method_,
                                                   kObfuscationMapTransactionCode,
                                                   parcels.data.get(), parcels.reply.get(), 0);
@@ -446,7 +466,7 @@ std::map<std::string, std::string> IPCBridge::FetchObfuscationMap(JNIEnv *env, j
 
     int size = lsplant::JNI_CallIntMethod(env, parcels.reply.get(), read_int_method_);
     if (size < 0 || (size % 2 != 0)) {
-        LOGE("Invalid size for obfuscation map received: %d", size);
+        LOGE("Invalid size for obfuscation map received: {}", size);
         return result_map;
     }
 
@@ -496,7 +516,6 @@ jboolean IPCBridge::ExecTransact_Replace(jboolean *res, JNIEnv *env, jobject obj
         if (*res == JNI_FALSE) {
             uint64_t caller_id = BinderCaller::GetId();
             if (caller_id != 0) {
-                // LOGV("Caller {} rejected by bridge service.", caller_id);
                 g_last_failed_id.store(caller_id, std::memory_order_relaxed);
             }
         } else {
@@ -535,12 +554,21 @@ void IPCBridge::HookBridge(JNIEnv *env) {
     }
 
     // Get framework-specific Java classes and methods ---
-    const auto &obfs_map = ConfigBridge::GetInstance()->obfuscation_map();
-    std::string bridge_service_class_name;
-    bridge_service_class_name = obfs_map.at("org.matrix.vector.service.") + "BridgeService";
+    auto *bridge = ConfigBridge::GetInstance();
+    auto *context = Context::GetInstance();
+    if (!bridge || !context) {
+        LOGE("Cannot hook bridge: ConfigBridge or Context is null.");
+        return;
+    }
+    const auto &obfs_map = bridge->obfuscation_map();
+    auto it = obfs_map.find("org.matrix.vector.service.");
+    if (it == obfs_map.end()) {
+        LOGE("Cannot hook bridge: obfuscation map missing 'org.matrix.vector.service.'.");
+        return;
+    }
+    std::string bridge_service_class_name = it->second + "BridgeService";
 
-    auto bridge_class_ref =
-        Context::GetInstance()->FindClassFromCurrentLoader(env, bridge_service_class_name);
+    auto bridge_class_ref = context->FindClassFromCurrentLoader(env, bridge_service_class_name);
     if (!bridge_class_ref) {
         LOGE("Failed to find BridgeService class '{}'", bridge_service_class_name.c_str());
         return;
@@ -564,9 +592,13 @@ void IPCBridge::HookBridge(JNIEnv *env) {
     }
 
     // Use the native library's API to get the JNI table override function.
-    auto set_table_override_func =
-        (void (*)(const JNINativeInterface *))ElfSymbolCache::GetArt()->getSymbAddress(
-            "_ZN3art9JNIEnvExt16SetTableOverrideEPK18JNINativeInterface");
+    auto *art = ElfSymbolCache::GetArt();
+    if (!art) {
+        LOGE("Failed to load libart.so from ElfSymbolCache!");
+        return;
+    }
+    auto set_table_override_func = (void (*)(const JNINativeInterface *))art->getSymbAddress(
+        "_ZN3art9JNIEnvExt16SetTableOverrideEPK18JNINativeInterface");
     if (!set_table_override_func) {
         LOGE("Failed to find ART symbol SetTableOverride!");
         return;

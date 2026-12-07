@@ -309,7 +309,14 @@ subprojects {
                 // module to the host's libstdc++ and cross-compiles it for Android, which the NDK
                 // sysroot cannot satisfy. Point the synthesised std target at the NDK's own libc++
                 // module; CMake versions that do not synthesise it ignore the variable.
-                val sdkDir = System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
+                val sdkDir =
+                    System.getenv("ANDROID_HOME")
+                        ?: System.getenv("ANDROID_SDK_ROOT")
+                        ?: rootProject
+                            .file("local.properties")
+                            .takeIf(File::isFile)
+                            ?.inputStream()
+                            ?.use { java.util.Properties().apply { load(it) }.getProperty("sdk.dir") }
                 val libcxxModulesJson =
                     sdkDir
                         ?.let { file("$it/ndk/$androidCompileNdkVersion/toolchains/llvm/prebuilt") }
@@ -411,6 +418,7 @@ tasks.register<KtfmtFormatTask>("format") {
     exclude("daemon/**")
     dependsOn(":daemon:ktfmtFormat")
     dependsOn(":manager:ktfmtFormat")
+    dependsOn(":manager-ui:ktfmtFormat")
     dependsOn(":xposed:ktfmtFormat")
     dependsOn(":zygisk:ktfmtFormat")
 }

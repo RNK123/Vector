@@ -74,13 +74,6 @@
     </plurals>
 
     <string name="appearance_title">外觀</string>
-    <string name="appearance_theme">主題</string>
-    <string name="appearance_theme_system">跟隨系統</string>
-    <string name="appearance_theme_light">淺色</string>
-    <string name="appearance_theme_dark">深色</string>
-    <string name="appearance_dynamic_color">取色自桌布</string>
-    <string name="appearance_amoled">深色模式使用純黑</string>
-    <string name="appearance_amoled_summary">在 OLED 螢幕上更省電。</string>
     <string name="egg_two_more">還差兩次…</string>
     <string name="egg_one_more">還差一次…</string>
 
@@ -112,12 +105,6 @@
 
     <string name="web_open_external">在瀏覽器中開啟</string>
 
-    <string name="settings_ambience">頁首動態效果</string>
-    <string name="ambience_snow">雪花</string>
-    <string name="ambience_maze">迷宮</string>
-    <string name="ambience_circuit">電路</string>
-    <string name="ambience_matrix">程式碼雨</string>
-    <string name="ambience_none">靜止</string>
 
     <string name="settings_navigation">導覽</string>
     <string name="settings_floating_nav">懸浮導覽</string>
@@ -185,8 +172,6 @@
     <string name="back">返回</string>
     <string name="retry">重試</string>
 
-    <string name="appearance_color">配色</string>
-    <string name="appearance_custom_color">自選顏色</string>
     <string name="action_optimize_summary">重新編譯該應用程式，讓 ART 不再內聯模組需要掛鉤的方法</string>
     <string name="modules_scope_framework">掛鉤系統框架</string>
     <string name="scope_origin_locked">由模組固定</string>

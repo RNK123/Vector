@@ -1,9 +1,10 @@
 package org.matrix.vector.ui
 
 import android.content.pm.ApplicationInfo
-import android.graphics.Bitmap
+import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.util.LruCache
+import androidx.core.graphics.createBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -69,7 +70,7 @@ object AppIconCache {
      */
     fun loadBlocking(
         info: ApplicationInfo,
-        packageManager: android.content.pm.PackageManager,
+        packageManager: PackageManager,
         sizePx: Int,
     ): ImageBitmap? {
         val key = keyFor(info, sizePx)
@@ -79,7 +80,7 @@ object AppIconCache {
         val bitmap =
             runCatching {
                     val drawable = info.loadIcon(packageManager)
-                    val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+                    val bmp = createBitmap(sizePx, sizePx)
                     val canvas = Canvas(bmp)
                     drawable.setBounds(0, 0, sizePx, sizePx)
                     drawable.draw(canvas)
