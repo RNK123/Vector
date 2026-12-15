@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" alt="Vector Framework logo" width="112" height="112">
+
 # Vector Framework
 
 **A high-performance ART hooking framework for modern Android**
