@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Vector Framework logo">
+  <defs>
+    <linearGradient id="vec-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E0B1E"/>
+      <stop offset="100%" stop-color="#1E1340"/>
+    </linearGradient>
+    <linearGradient id="vec-v" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C084FC"/>
+      <stop offset="50%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="vec-ring" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#vec-bg)"/>
+  <rect x="5" y="5" width="118" height="118" rx="27" fill="none" stroke="#A855F7" stroke-opacity="0.4" stroke-width="2"/>
+  <!-- ART hook ring -->
+  <circle cx="64" cy="64" r="40" fill="none" stroke="url(#vec-ring)" stroke-opacity="0.32" stroke-width="4" stroke-dasharray="16 10"/>
+  <!-- Sharp Vector V emblem -->
+  <path d="M 30 32 L 48 32 L 64 78 L 80 32 L 98 32 L 71 102 L 57 102 Z" fill="url(#vec-v)"/>
+  <!-- Precision hook nodes -->
+  <circle cx="30" cy="32" r="5" fill="#C084FC"/>
+  <circle cx="98" cy="32" r="5" fill="#38BDF8"/>
+  <circle cx="64" cy="100" r="5.5" fill="#F8FAFC"/>
+</svg>
